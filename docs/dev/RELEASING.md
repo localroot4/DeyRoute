@@ -95,7 +95,9 @@ only.
 ## Signing key
 
 Signing needs the secret **`MINISIGN_SECRET_KEY`** (and `MINISIGN_PASSWORD`
-if the key is encrypted). The public half is in `internal/install/keys.go`
+if the key is encrypted). Both release paths check, before they publish,
+that this key signs what the key built into the binaries verifies
+(`scripts/release-pubkey.sh`); a wrong key stops the release. The public half is in `internal/install/keys.go`
 and `installer/install.sh`. Generate a new pair with
 `go run ./scripts/minisign keygen`; if the key changes, update both files
 before the next release. The edge build reads the key with

@@ -224,12 +224,12 @@ jobs:
             echo
             echo "## What's new"
             echo
-            # The newest three sections of the changelog; the rest is linked.
-            # One awk reading the file: an early exit in a pipe is SIGPIPE
-            # under pipefail.
-            awk '/^## \[Unreleased\]/{on=1; next}
-                 on && /^## \[/{exit}
-                 on { if (!seen && /^$/) next; seen=1; if (/^### /) n++; if (n > 3) exit; print }' CHANGELOG.md
+            # The newest three sections of the changelog: those of
+            # [Unreleased], or of the newest release when [Unreleased] is
+            # empty (right after a release); the rest is linked. One awk
+            # reading the file: an early exit in a pipe is SIGPIPE under
+            # pipefail.
+            awk -f scripts/edge-notes.awk CHANGELOG.md
             echo
             echo "[Full changelog](${repo}/blob/${HEAD_SHA}/CHANGELOG.md) · [راهنمای فارسی](${repo}/blob/main/docs/fa/index.md) · [English guides](${repo}/blob/main/docs/en/index.md)"
             echo

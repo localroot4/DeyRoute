@@ -562,6 +562,31 @@ TestReleaseBuildsRefuseLabKey() {
     fail "ci.yml: the release job does not install qemu-user-static before goreleaser"
 }
 
+# The stable release checks that its signing key is the release key built
+# into the binaries (scripts/release-pubkey.sh) before goreleaser publishes;
+# a wrong key would publish a release nobody can install or update to.
+TestStableReleaseChecksSigningKey() {
+  awk '/^  [a-z-]+:$/ { job = $1 }
+       job == "release:" && /minisign verify .*release-pubkey\.sh/ { v = NR }
+       job == "release:" && /goreleaser release --clean/ { g = NR }
+       END { exit !(v && g && v < g) }' "$root/.github/workflows/ci.yml" ||
+    fail "ci.yml: the release job does not verify its signing key against scripts/release-pubkey.sh before goreleaser"
+}
+
+# The edge notes take the sections of [Unreleased], or of the newest release
+# when [Unreleased] is empty (right after a stable release), never nothing.
+TestEdgeNotesFallBackToNewestRelease() {
+  local notes
+  notes=$(printf '# C\n\n## [Unreleased]\n\n### Fixed\n\n- new\n\n## [0.3.2]\n\n### Added\n\n- old\n' |
+    awk -f "$root/scripts/edge-notes.awk")
+  [ "$notes" = "$(printf '### Fixed\n\n- new\n')" ] || fail "unreleased notes: $notes"
+  notes=$(printf '# C\n\n## [Unreleased]\n\n## [0.3.2] - x\n\n### Added\n\n- a\n\n## [0.3.1]\n\n### Old\n' |
+    awk -f "$root/scripts/edge-notes.awk")
+  [ "$notes" = "$(printf '### Added\n\n- a\n')" ] || fail "fallback notes: $notes"
+  grep -q 'awk -f scripts/edge-notes.awk CHANGELOG.md' "$root/.github/workflows/release-edge.yml" ||
+    fail "release-edge.yml does not use scripts/edge-notes.awk"
+}
+
 # -------------------------------------------------------------- release key
 
 # scripts/release-pubkey.sh prints exactly one line, the release key: the
