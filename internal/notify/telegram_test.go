@@ -188,6 +188,24 @@ func TestNotifyRateLimit(t *testing.T) {
 	assert.Len(t, api.requests(), 7)
 }
 
+// A state change inside the rate window is sent, so the last message tells
+// the current state: down, up, down within a minute ends on "down".
+// Repeats of one state stay limited.
+func TestNotifyStateChangeNotSuppressed(t *testing.T) {
+	api := newFakeAPI(t)
+	clk := &fakeClock{now: at}
+	tg := newTestTelegram(t, api, clk, state.EvTunnelDown, state.EvTunnelUp)
+	ctx := context.Background()
+	for _, typ := range []string{state.EvTunnelDown, state.EvTunnelUp, state.EvTunnelDown, state.EvTunnelDown} {
+		require.NoError(t, tg.Notify(ctx, state.Event{Type: typ, Tunnel: "main", At: clk.now}))
+		clk.Advance(15 * time.Second)
+	}
+	texts := api.texts()
+	require.Len(t, texts, 3)
+	assert.Contains(t, texts[2], "tunnel_down")
+	assert.Equal(t, 1, tg.Suppressed("main", state.EvTunnelDown))
+}
+
 func TestNotifyFailureCountsAsSuppressed(t *testing.T) {
 	api := newFakeAPI(t)
 	api.set(http.StatusBadGateway, "<html>bad gateway</html>")

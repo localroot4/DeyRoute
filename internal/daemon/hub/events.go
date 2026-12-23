@@ -59,7 +59,9 @@ func (h *Hub) Emit(e state.Event) {
 	}
 	h.logEvent(saved)
 	h.publish(saved)
-	if h.notifier.Load() != nil {
+	// Only events the owner selected take a queue slot, so a burst of
+	// other events cannot push a selected one out.
+	if t := h.notifier.Load(); t != nil && t.Selected(saved.Type) {
 		select {
 		case h.notifyQ <- saved:
 		default:

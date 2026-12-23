@@ -352,3 +352,29 @@ func TestFirewallManager(t *testing.T) {
 	}
 	require.True(t, p019, "%v", status.Warnings)
 }
+
+// Events the owner did not select never take a slot of the notification
+// queue: while a send hangs, a burst of them leaves room for the next
+// selected event.
+func TestNotifyQueueHoldsOnlySelectedEvents(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-release
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+	defer close(release)
+	env, o := prepareEnv(t, telegramOn)
+	writeBotToken(t, env.root)
+	o.TelegramAPIBase = srv.URL
+	env.startEnv(o)
+	require.NotNil(t, env.h.Notifier())
+
+	env.h.Emit(state.Event{Type: state.EvTunnelDown, Tunnel: "a"})
+	require.Eventually(t, func() bool { return len(env.h.notifyQ) == 0 }, testWait, 10*time.Millisecond, "the first send is in flight")
+	for range notifyQueueSize + 10 {
+		env.h.Emit(state.Event{Type: state.EvSwitchTransport, Tunnel: "a"})
+	}
+	env.h.Emit(state.Event{Type: state.EvTunnelDown, Tunnel: "b"})
+	require.Len(t, env.h.notifyQ, 1)
+}
