@@ -100,7 +100,7 @@ var cgroupV1Mounts = []string{"cpu,cpuacct", "cpu", "cpuacct,cpu"}
 // container that is the container's own cgroup).
 func cgroupQuota(root string) (cpus float64, ok bool) {
 	v2, v1 := "/", "/"
-	data, err := os.ReadFile(filepath.Join(root, "/proc/self/cgroup")) // #nosec G304 -- procfs below root
+	data, err := os.ReadFile(filepath.Join(root, "/proc/self/cgroup")) // #nosec G304 G703 -- procfs below root
 	if err == nil {
 		for _, line := range strings.Split(string(data), "\n") {
 			parts := strings.SplitN(line, ":", 3)

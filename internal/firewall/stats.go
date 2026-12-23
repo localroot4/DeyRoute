@@ -4,11 +4,11 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/localroot4/deyroute/internal/config"
 	deyerr "github.com/localroot4/deyroute/internal/errors"
 	"github.com/localroot4/deyroute/internal/exec"
 )
@@ -109,10 +109,6 @@ func TunnelCounters(m map[string]Counter, id string) (in, out Counter, ok bool) 
 	return in, out, okIn && okOut
 }
 
-// statsIDRe is a tunnel id (config.ValidID); the counter names built from
-// it are valid nft identifiers.
-var statsIDRe = regexp.MustCompile(`^[a-z0-9-]{2,32}$`)
-
 // Validate reports every problem that keeps s from rendering exactly, as
 // DEY-X061 with the problems as detail; nil when it renders completely. Ids
 // must be valid and unique, ports 1-65535, and no port may belong to two
@@ -123,7 +119,8 @@ func (s StatsSpec) Validate() error {
 	ids := map[string]bool{}
 	owner := map[string]string{} // "tcp . 443" → tunnel
 	for _, t := range s.Tunnels {
-		if !statsIDRe.MatchString(t.ID) {
+		// A valid id also makes valid nft counter names.
+		if !config.ValidID(t.ID) {
 			add("tunnel id %q invalid", t.ID)
 			continue
 		}
@@ -182,7 +179,7 @@ func normalizeStats(s StatsSpec) (ids []string, elems []statsElem, nat bool) {
 	slices.SortStableFunc(tunnels, func(a, b StatsTunnel) int { return strings.Compare(a.ID, b.ID) })
 	owned := map[string]bool{}
 	for _, t := range tunnels {
-		if !statsIDRe.MatchString(t.ID) || slices.Contains(ids, t.ID) {
+		if !config.ValidID(t.ID) || slices.Contains(ids, t.ID) {
 			continue
 		}
 		ids = append(ids, t.ID)
