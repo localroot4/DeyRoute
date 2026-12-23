@@ -273,11 +273,10 @@ func TestVerbs(t *testing.T) {
 	require.NoError(t, m.Restart(ctx, u))
 	require.NoError(t, m.Enable(ctx, u))
 	require.NoError(t, m.Disable(ctx, u))
-	require.NoError(t, m.ResetFailed(ctx, u))
 	require.NoError(t, m.DaemonReload(ctx))
 	require.Equal(t, []string{
 		"systemctl start " + u, "systemctl stop " + u, "systemctl restart " + u,
-		"systemctl enable " + u, "systemctl disable " + u, "systemctl reset-failed " + u,
+		"systemctl enable " + u, "systemctl disable " + u,
 		"systemctl daemon-reload",
 	}, f.Lines())
 
@@ -444,65 +443,6 @@ func TestListInstancesRootWithGlobChars(t *testing.T) {
 	got, err = m2.ListInstances(context.Background())
 	require.NoError(t, err)
 	require.Empty(t, got)
-}
-
-func TestAvailableAndVersion(t *testing.T) {
-	m, f := newManager(t)
-	require.False(t, m.Available())
-	_, err := m.CheckSupported(context.Background())
-	require.True(t, deyerr.HasCode(err, deyerr.I002))
-
-	require.NoError(t, os.MkdirAll(filepath.Join(m.Root, "run/systemd/system"), 0o755))
-	require.True(t, m.Available())
-
-	f.On("systemctl --version", exec.OK("systemd 255 (255.4-1ubuntu8.4)\n+PAM +AUDIT -SELINUX\n"))
-	v, err := m.Version(context.Background())
-	require.NoError(t, err)
-	require.Equal(t, 255, v)
-	v, err = m.CheckSupported(context.Background())
-	require.NoError(t, err)
-	require.Equal(t, 255, v)
-
-	f.On("systemctl --version", exec.OK("systemd 244 (244.1)\n"))
-	v, err = m.CheckSupported(context.Background())
-	require.True(t, deyerr.HasCode(err, deyerr.I008))
-	require.Equal(t, 244, v)
-	require.Contains(t, deyerr.As(err).Message(), "244")
-
-	f.On("systemctl --version", exec.Response{Err: deyerr.New(deyerr.X002, nil)})
-	_, err = m.CheckSupported(context.Background())
-	require.True(t, deyerr.HasCode(err, deyerr.I002))
-
-	f.On("systemctl --version", exec.Fail(1, "x"))
-	_, err = m.CheckSupported(context.Background())
-	require.True(t, deyerr.HasCode(err, deyerr.X007))
-
-	f.On("systemctl --version", exec.OK("something else\n"))
-	_, err = m.Version(context.Background())
-	require.True(t, deyerr.HasCode(err, deyerr.I002))
-
-	// Package-level helpers must not panic on any host.
-	_ = Available()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_, _ = Version(ctx)
-}
-
-func TestParseVersion(t *testing.T) {
-	for in, want := range map[string]int{
-		"systemd 245 (245.4-4ubuntu3.22)":  245,
-		"systemd 252 (252.22-1~deb12u1)\n": 252,
-		"systemd 256.5\n":                  256,
-		"  systemd 239 (239-78.el8)":       239,
-	} {
-		v, err := ParseVersion([]byte(in))
-		require.NoError(t, err, in)
-		require.Equal(t, want, v, in)
-	}
-	for _, in := range []string{"", "systemd", "systemd abc", "busybox 1.36"} {
-		_, err := ParseVersion([]byte(in))
-		require.Error(t, err, in)
-	}
 }
 
 func TestParseListUnitsMarkers(t *testing.T) {

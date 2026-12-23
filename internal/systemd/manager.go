@@ -298,11 +298,6 @@ func hasWantsSuffix(name string) bool {
 	return false
 }
 
-// ResetFailed runs systemctl reset-failed <unit>.
-func (m *Manager) ResetFailed(ctx context.Context, unit string) error {
-	return m.verb(ctx, "reset-failed", unit)
-}
-
 // Show reads the state of one unit with systemctl show.
 func (m *Manager) Show(ctx context.Context, unit string) (UnitState, error) {
 	if err := checkUnit(unit); err != nil {
@@ -428,66 +423,6 @@ func ParseListUnits(out []byte) []UnitState {
 		res = append(res, UnitState{Unit: f[0], Instance: inst, LoadState: f[1], ActiveState: f[2], SubState: f[3]})
 	}
 	return res
-}
-
-// Available reports whether systemd is the running init system
-// (/run/systemd/system exists under Root).
-func (m *Manager) Available() bool {
-	fi, err := os.Stat(filepath.Join(m.root(), "run", "systemd", "system"))
-	return err == nil && fi.IsDir()
-}
-
-// Available reports whether the host runs systemd.
-func Available() bool { return (&Manager{}).Available() }
-
-// Version returns the systemd version from `systemctl --version`.
-func (m *Manager) Version(ctx context.Context) (int, error) {
-	out, err := m.systemctl(ctx, "--version")
-	if err != nil {
-		return 0, err
-	}
-	return ParseVersion(out)
-}
-
-// Version returns the host's systemd version.
-func Version(ctx context.Context) (int, error) { return (&Manager{}).Version(ctx) }
-
-// ParseVersion reads the number from the first line of
-// `systemctl --version` ("systemd 255 (255.4-1ubuntu8)"). Unrecognised
-// output returns DEY-I002.
-func ParseVersion(out []byte) (int, error) {
-	first, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
-	f := strings.Fields(first)
-	if len(f) >= 2 && f[0] == "systemd" {
-		num := f[1]
-		if i := strings.IndexFunc(num, func(r rune) bool { return r < '0' || r > '9' }); i > 0 {
-			num = num[:i]
-		}
-		if v, err := strconv.Atoi(num); err == nil {
-			return v, nil
-		}
-	}
-	return 0, deyerr.New(deyerr.I002, nil).WithDetail(first)
-}
-
-// CheckSupported verifies the installer requirement "systemd 245+"
-// (section 2): DEY-I002 when systemd is not running or systemctl is
-// missing, DEY-I008 when it is too old.
-func (m *Manager) CheckSupported(ctx context.Context) (int, error) {
-	if !m.Available() {
-		return 0, deyerr.New(deyerr.I002, nil)
-	}
-	v, err := m.Version(ctx)
-	if err != nil {
-		if deyerr.HasCode(err, deyerr.X002) {
-			return 0, deyerr.Wrap(deyerr.I002, err, nil)
-		}
-		return 0, err
-	}
-	if v < MinVersion {
-		return v, deyerr.New(deyerr.I008, deyerr.Params{"version": v})
-	}
-	return v, nil
 }
 
 // writeIfChanged atomically replaces path with data when the content

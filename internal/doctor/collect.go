@@ -897,13 +897,6 @@ func (c *Collector) config() *config.Config {
 	return cfg
 }
 
-// Tuning returns the tuning section (see SectionTuning).
-func (c *Collector) Tuning(ctx context.Context) string {
-	_, states, _, pids := c.unitsInfo(ctx)
-	_, s, _ := c.tuneInfo(ctx, states, pids)
-	return s
-}
-
 // tuneInfo measures what the tuning and monitoring checks need and renders
 // the tuning section and, on a hub, the traffic section ("" otherwise).
 // states and pids are the units' ActiveState and main PIDs (unitsInfo).

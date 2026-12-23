@@ -185,12 +185,10 @@ func Templates() map[string][]byte                         // embedded unit file
 func RenderDropIn(spec backend.UnitSpec, workDir, logFile string) []byte // golden-tested
 type Manager struct { Runner exec.Runner; Root string /* "/" */ }
 func (m *Manager) InstallTemplates(ctx) error; WriteDropIn(instance string, content []byte) error; RemoveInstance(ctx, instance) error
-func (m *Manager) DaemonReload(ctx) error; Start/Stop/Restart/Enable/Disable(ctx, unit string) error; ResetFailed(ctx, unit) error
+func (m *Manager) DaemonReload(ctx) error; Start/Stop/Restart/Enable/Disable(ctx, unit string) error
 func (m *Manager) Show(ctx, unit string) (UnitState, error)  // ActiveState, SubState, MainPID, NRestarts, ActiveEnterTimestamp
 func (m *Manager) ListInstances(ctx) ([]UnitState, error)    // deyroute-tun@*
 func Notify(state string) error                               // sd_notify over $NOTIFY_SOCKET (READY=1, WATCHDOG=1, STOPPING=1)
-func WatchdogInterval() time.Duration                         // from WATCHDOG_USEC / 2
-func Available() bool; Version(ctx) (int, error)              // systemd ≥ 245
 ```
 
 ### internal/firewall
@@ -265,9 +263,6 @@ func UDPEcho(ctx, addr string, tries int, timeout time.Duration) Result // nonce
 func ServeUDPEcho(ctx, conn net.PacketConn) error
 func ServeTCPEcho(ctx, ln net.Listener) error                          // canary / diag
 type Pool struct{...}; func NewPool(size int) *Pool; (p *Pool) Go(ctx, func()) ; (p *Pool) Close()
-type History struct{...}            // RTT samples with timestamps
-func (h *History) Add(t time.Time, rtt time.Duration); Median(since time.Time) time.Duration
-func (h *History) HighFor(now time.Time, factor float64, window, dur time.Duration) bool // RTT > 3×median(10m) for 60s
 ```
 
 ### internal/notify

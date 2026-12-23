@@ -44,23 +44,14 @@ var copyBuffers = sync.Pool{New: func() any {
 	return &b
 }}
 
-// RunRelay loads the relay.json at configPath and runs that relay half
-// until ctx is cancelled (then it closes every listener and connection and
-// returns nil). It is the entry point of "deyroute relay --tunnel <id>
-// --config <file>". For the check role it returns after the check. Errors
-// are DEY-B060 (config), DEY-B061 (listen) and DEY-B062 (check).
+// Run runs the relay half described by cfg (LoadRelayConfig) until ctx is
+// cancelled, then closes every listener and connection and returns nil.
+// It is the data plane of "deyroute relay --tunnel <id> --config <file>".
+// For the check role it returns after the check. Errors are DEY-B060
+// (config), DEY-B061 (listen) and DEY-B062 (check).
 //
 // The token is never logged; callers that install a log redactor should
-// register it (LoadRelayConfig + Run) before logging anything else.
-func RunRelay(ctx context.Context, configPath string, logger *slog.Logger) error {
-	cfg, err := LoadRelayConfig(configPath)
-	if err != nil {
-		return err
-	}
-	return Run(ctx, cfg, logger)
-}
-
-// Run runs the relay described by cfg; see RunRelay.
+// register it before they log anything else.
 func Run(ctx context.Context, cfg *RelayConfig, logger *slog.Logger) error {
 	if cfg == nil {
 		return deyerr.New(deyerr.B060, deyerr.Params{"path": "relay.json", "reason": "no configuration"})

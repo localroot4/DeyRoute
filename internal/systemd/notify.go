@@ -1,7 +1,6 @@
 package systemd
 
 import (
-	"context"
 	"net"
 	"os"
 	"strconv"
@@ -46,48 +45,4 @@ func Notify(state string) error {
 		return deyerr.Wrap(deyerr.X000, err, nil)
 	}
 	return nil
-}
-
-// NotifyStatus sends a free-form STATUS= line shown by systemctl status.
-func NotifyStatus(status string) error { return Notify("STATUS=" + status) }
-
-// WatchdogInterval returns how often the service should send WATCHDOG=1:
-// half of $WATCHDOG_USEC, or 0 when the watchdog is disabled or addressed
-// to another process ($WATCHDOG_PID).
-func WatchdogInterval() time.Duration {
-	usec := os.Getenv("WATCHDOG_USEC")
-	if usec == "" {
-		return 0
-	}
-	if pid := os.Getenv("WATCHDOG_PID"); pid != "" && pid != strconv.Itoa(os.Getpid()) {
-		return 0
-	}
-	n, err := strconv.ParseInt(usec, 10, 64)
-	if err != nil || n <= 0 {
-		return 0
-	}
-	return time.Duration(n) * time.Microsecond / 2
-}
-
-// RunWatchdog sends WATCHDOG=1 every WatchdogInterval until ctx is done.
-// It returns nil immediately when the watchdog is disabled, and ctx.Err()
-// when stopped. Failed pings are reported through onError (may be nil) and
-// do not stop the loop.
-func RunWatchdog(ctx context.Context, onError func(error)) error {
-	iv := WatchdogInterval()
-	if iv <= 0 {
-		return nil
-	}
-	t := time.NewTicker(iv)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-t.C:
-			if err := Notify(StateWatchdog); err != nil && onError != nil {
-				onError(err)
-			}
-		}
-	}
 }

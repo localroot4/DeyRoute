@@ -38,13 +38,6 @@ const (
 	UDPTimeout = 2 * time.Second
 	// UDPRecheckInterval is how often the UDP probe is repeated.
 	UDPRecheckInterval = 30 * time.Minute
-	// DegradedFactor, DegradedWindow and DegradedFor are the RTT part of
-	// the UP -> DEGRADED rule.
-	DegradedFactor = 3.0
-	DegradedWindow = 10 * time.Minute
-	DegradedFor    = 60 * time.Second
-	// HistoryMax caps the samples kept by a History.
-	HistoryMax = 1000
 )
 
 // Short failure reasons put in Result.Err. They end up in events and in

@@ -95,8 +95,6 @@ func TestResolveURL(t *testing.T) {
 func TestRenderHelpers(t *testing.T) {
 	require.Equal(t, `"a\tb\u0001"`, TOMLString("a\tb\x01"))
 	require.Equal(t, `"x\r"`, TOMLString("x\r"))
-	require.Equal(t, `["a", "b\"c"]`, TOMLStringArray([]string{"a", `b"c`}))
-	require.Equal(t, `[]`, TOMLStringArray(nil))
 
 	out, err := JSONIndent(map[string]any{"b": 1, "a": "<x>"})
 	require.NoError(t, err)

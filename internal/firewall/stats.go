@@ -400,9 +400,6 @@ func StatsSupport(ctx context.Context, r exec.Runner) error {
 	return nil
 }
 
-// StatsAvailable reports whether StatsSupport finds nothing missing.
-func StatsAvailable(ctx context.Context, r exec.Runner) bool { return StatsSupport(ctx, r) == nil }
-
 // statsError wraps a failed nft run as code (DEY-X061 or DEY-X062) → DEY-X005
 // → cause, with nft's stderr as detail. A missing nft is named as the
 // reason; otherwise reason is used ("" = nf_tables is not usable).

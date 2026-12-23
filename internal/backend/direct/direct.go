@@ -7,7 +7,7 @@
 //     node half on <node_ip>:<ctl>, authenticated with the tunnel token; the
 //     node half forwards only to the tunnel's configured targets (spec
 //     section 11: the node must not become an open proxy). Its data plane is
-//     RunRelay in this package.
+//     Run in this package.
 //   - direct/haproxy (optional, phase 7) uses the distribution's HAProxy on
 //     the hub in "mode tcp" and connects straight to <node_ip>:<target port>,
 //     optionally with the PROXY protocol so the node service sees the real

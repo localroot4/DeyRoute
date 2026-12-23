@@ -4,7 +4,7 @@
 | --- | --- |
 | Pinned version | `builtin` (`internal/backend/backends.yaml`): `direct/native` is part of the `deyroute` binary; `direct/haproxy` uses the distribution's `haproxy` package (QUESTIONS.md C.21) |
 | HAProxy reference | [HAProxy configuration manual](https://docs.haproxy.org/) of the installed 1.8+ version (keys used exist since 1.5) |
-| Package | `internal/backend/direct` (renderer and the relay data plane `RunRelay`) |
+| Package | `internal/backend/direct` (renderer and the relay data plane `Run`) |
 | Direction | Forward: the hub dials the node |
 
 ## Transports
@@ -26,8 +26,8 @@ A TCP/UDP relay inside `deyroute` (spec 7.8 and 12): one unit per side runs
 ```
 
 with the shared hardened `deyroute-tun@` template (user `deyroute`, only
-`CAP_NET_BIND_SERVICE`). `RunRelay(ctx, configPath, logger)` is the entry
-point the CLI calls.
+`CAP_NET_BIND_SERVICE`). The CLI loads the file with `LoadRelayConfig` and
+runs it with `Run(ctx, cfg, logger)`.
 
 ### Hub half (`relay.json`)
 

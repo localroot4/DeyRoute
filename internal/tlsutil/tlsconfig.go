@@ -158,19 +158,6 @@ func JoinClientTLSConfig(fingerprint string) *tls.Config {
 	return cfg
 }
 
-// PinnedCAVerifier returns a tls.Config.VerifyPeerCertificate callback for
-// the join step: the presented chain must contain a CA certificate whose
-// Fingerprint equals fingerprint, and the leaf must verify against that CA
-// for server authentication and be the hub control certificate (role
-// HubOU). Otherwise it returns DEY-N002 with {expected} and {got}. Use it
-// with InsecureSkipVerify (see JoinClientTLSConfig).
-func PinnedCAVerifier(fingerprint string) func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-	want := normalizePin(fingerprint)
-	return func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-		return verifyPinned(rawCerts, want, time.Now())
-	}
-}
-
 // normalizePin returns the canonical form of a pinned fingerprint. A
 // malformed pin is kept verbatim: it matches no certificate (fail closed)
 // and is shown as {expected} in DEY-N002.
