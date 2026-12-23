@@ -277,6 +277,20 @@ func TestProbesKeepLast120(t *testing.T) {
 	require.Error(t, s.AppendProbe("", "de-1", "x/y", ProbeSample{}))
 }
 
+// PruneProbes deletes the histories keep refuses and leaves the others.
+func TestPruneProbes(t *testing.T) {
+	s, _ := newStore(t)
+	for _, k := range [][3]string{{"main", "de-1", "backhaul/wssmux"}, {"main", "de-1", "frp/tcp"}, {"main", "nl-1", "backhaul/wssmux"}} {
+		require.NoError(t, s.AppendProbe(k[0], k[1], k[2], ProbeSample{OK: true}))
+	}
+	n, err := s.PruneProbes(func(key string) bool { return key != Key("main", "de-1", "frp/tcp") })
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	keys, err := s.ProbeKeys()
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{Key("main", "de-1", "backhaul/wssmux"), Key("main", "nl-1", "backhaul/wssmux")}, keys)
+}
+
 func TestProbesSmallCap(t *testing.T) {
 	s, _ := newStore(t, withMaxProbes(3))
 	for i := 1; i <= 10; i++ {

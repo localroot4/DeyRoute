@@ -29,6 +29,9 @@ All notable changes to DEYROUTE are documented here. The format follows
   hops there; before, all of them redirected the same range and every
   tunnel but one failed on that node. The canary no longer hops, so it
   never takes the live server's traffic.
+- The probe history of a rung, node or port that left its tunnel is
+  deleted at the next reconcile; before, it stayed in `state.db` for good
+  and a busy hub outgrew the database budget over months.
 
 ## [0.3.2] - 2026-10-30
 
