@@ -53,6 +53,13 @@ All notable changes to DEYROUTE are documented here. The format follows
 - Persian and Arabic-Indic digits work in every menu choice, wizard answer
   and port list (`۴۴۳`, `٢٠٥٣`), and the Persian comma `،` separates
   ports; before, they were ignored or refused.
+- `deyroute` without any terminal (ssh without `-t`, cron) now says how to
+  reach the menu or which command to run (`DEY-C025`, exit 1) instead of
+  "Unexpected error" (exit 2). `deyroute --json` and a group of commands
+  under `--json` (`deyroute --json node`) are `DEY-C025` too, so stdout
+  never carries a menu or help text where JSON was asked for.
+- After restoring an IPv6 hub the printed `hub announce-move` address has
+  brackets (`[2001:db8::10]:44433`) and works.
 
 ## [0.3.2] - 2026-10-30
 

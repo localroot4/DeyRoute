@@ -1925,6 +1925,9 @@ const (
 	CLICompletionLong            Key = "cli.completion_long"
 	CLICompletionExample         Key = "cli.completion_example"
 	CLIMenuShort                 Key = "cli.menu_short"
+	CLIMenuNeedsTerminal         Key = "cli.menu_needs_terminal"
+	CLIMenuNoJSON                Key = "cli.menu_no_json"
+	CLIGroupNoJSON               Key = "cli.group_no_json"
 	CLIDaemonShort               Key = "cli.daemon_short"
 	CLIDaemonHubShort            Key = "cli.daemon_hub_short"
 	CLIDaemonNodeShort           Key = "cli.daemon_node_short"
@@ -2522,6 +2525,9 @@ var cliEN = map[Key]string{
 	CLICompletionLong:            "Print the completion script for your shell; it also completes the short name dey.",
 	CLICompletionExample:         "  deyroute completion bash > /etc/bash_completion.d/deyroute\n  deyroute completion zsh > \"${fpath[1]}/_deyroute\"\n  deyroute completion fish > ~/.config/fish/completions/deyroute.fish",
 	CLIMenuShort:                 "Open the menu (--once prints the first screen and exits)",
+	CLIMenuNeedsTerminal:         "the menu needs a terminal: connect with ssh -t, use TERM=dumb for the line menu, or run a command such as deyroute status",
+	CLIMenuNoJSON:                "the menu has no JSON output: run a command with --json, such as deyroute status --json",
+	CLIGroupNoJSON:               "%s is a group of commands and has no JSON output: name one of its commands",
 	CLIDaemonShort:               "Run a deyroute service (used by systemd)",
 	CLIDaemonHubShort:            "Run the hub daemon (deyroute-hub.service)",
 	CLIDaemonNodeShort:           "Run the node agent (deyroute-node.service)",

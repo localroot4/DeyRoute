@@ -286,7 +286,7 @@ func (g *Globals) defaults() {
 		}
 	}
 	if g.RunTUI == nil {
-		g.RunTUI = tui.Run
+		g.RunTUI = runTUIOnTerminal
 	}
 	if g.RunHub == nil {
 		g.RunHub = hub.Run
@@ -413,4 +413,20 @@ func callCtx(ctx context.Context) (context.Context, context.CancelFunc) {
 // longCtx derives the context of a daemon call that reports progress.
 func longCtx(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(ctx, LongCallTimeout)
+}
+
+// runTUIOnTerminal is tui.Run, but without any terminal (no TTY on stdin
+// and no controlling /dev/tty, e.g. ssh without -t or a cron job) it
+// returns a usage error that says what to do instead of the menu's own
+// failure, which read as an unexpected error. The line menu (TERM=dumb)
+// needs no terminal.
+func runTUIOnTerminal(o tui.Options) error {
+	if !o.Caps.Dumb && o.In == nil && !term.IsTerminal(int(os.Stdin.Fd())) {
+		f, err := os.Open("/dev/tty")
+		if err != nil {
+			return usageErr(i18n.T(i18n.CLIMenuNeedsTerminal))
+		}
+		_ = f.Close()
+	}
+	return tui.Run(o)
 }

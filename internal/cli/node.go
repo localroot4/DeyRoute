@@ -354,7 +354,13 @@ func newGroup(use string, short i18n.Key) *cobra.Command {
 		Use:   use,
 		Short: i18n.T(short),
 		Args:  noArgs(),
-		RunE:  func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			// stdout of --json carries exactly one JSON document, never help.
+			if j, _ := cmd.Flags().GetBool("json"); j {
+				return usageErr(i18n.T(i18n.CLIGroupNoJSON, cmd.CommandPath()))
+			}
+			return cmd.Help()
+		},
 	}
 }
 
