@@ -32,6 +32,17 @@ All notable changes to DEYROUTE are documented here. The format follows
 - The probe history of a rung, node or port that left its tunnel is
   deleted at the next reconcile; before, it stayed in `state.db` for good
   and a busy hub outgrew the database budget over months.
+- Telegram: a change of state (`down` after `up`, `node_offline` after
+  `node_online`) inside the one-minute rate window is sent, so the last
+  message always tells the current state. Only selected events wait in the
+  notification queue, so a burst of other events no longer pushes a
+  selected one out.
+- Automatic update: a tunnel counts as working once it was UP or DEGRADED
+  at any check after the update, and a tunnel or node removed or disabled
+  meanwhile no longer counts as missing; before, one degraded tunnel at
+  the wrong moment rolled back a good release and skipped it for good. A
+  release check time in the future (clock was ahead) no longer blocks the
+  checks.
 
 ## [0.3.2] - 2026-10-30
 

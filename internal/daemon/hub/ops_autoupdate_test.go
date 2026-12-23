@@ -177,6 +177,11 @@ func pendingEnv(t *testing.T, p autoPending) *testEnv {
 	return pendingEnvWith(t, nil, p)
 }
 
+// ghostNode adds a node that never comes online.
+func ghostNode(c *config.Config) {
+	c.Nodes = append(c.Nodes, config.Node{ID: "ghost", Name: "ghost", PublicIP: "203.0.113.66", CertFingerprint: config.SpecPlaceholderFingerprint})
+}
+
 // pendingEnvWith is pendingEnv with config.yaml changed by edit.
 func pendingEnvWith(t *testing.T, edit func(c *config.Config), p autoPending) *testEnv {
 	t.Helper()
@@ -206,7 +211,7 @@ func TestAutoUpdateVerified(t *testing.T) {
 }
 
 func TestAutoUpdateRollsBack(t *testing.T) {
-	env := pendingEnv(t, autoPending{From: "0.9.0", To: version.Version, Tunnels: []string{"ghost"}})
+	env := pendingEnvWith(t, ghostNode, autoPending{From: "0.9.0", To: version.Version, Nodes: []string{"ghost"}})
 	require.Eventually(t, func() bool {
 		return env.runner.Called("systemctl restart --no-block deyroute-hub.service")
 	}, testWait, 10*time.Millisecond)
@@ -215,7 +220,7 @@ func TestAutoUpdateRollsBack(t *testing.T) {
 	p, ok, err := readAutoPending(env.h.path(AutoPendingPath))
 	require.NoError(t, err)
 	require.True(t, ok)
-	require.Contains(t, p.Failed, "tunnel ghost")
+	require.Contains(t, p.Failed, "node ghost")
 }
 
 // TestAutoRollbackKeptForNewerKeys: an automatic update that does not
@@ -224,8 +229,8 @@ func TestAutoUpdateRollsBack(t *testing.T) {
 // new binary keeps running, nothing restarts, and the dashboard and an
 // update_rolled_back event show DEY-S011.
 func TestAutoRollbackKeptForNewerKeys(t *testing.T) {
-	env := pendingEnvWith(t, func(c *config.Config) { c.Monitoring = &config.Monitoring{QuotaResetDay: 5} },
-		autoPending{From: "0.3.0-edge.14", To: version.Version, Tunnels: []string{"ghost"}})
+	env := pendingEnvWith(t, func(c *config.Config) { ghostNode(c); c.Monitoring = &config.Monitoring{QuotaResetDay: 5} },
+		autoPending{From: "0.3.0-edge.14", To: version.Version, Nodes: []string{"ghost"}})
 	restarted := func() bool { return env.runner.Called("systemctl restart --no-block deyroute-hub.service") }
 	require.Eventually(t, func() bool {
 		_, err := os.Stat(env.h.path(AutoPendingPath))
@@ -236,7 +241,7 @@ func TestAutoRollbackKeptForNewerKeys(t *testing.T) {
 	require.Equal(t, "#!new", string(data), "the new binary stays")
 	rec := env.h.autoRecord()
 	require.Contains(t, rec.Last, "kept")
-	require.Contains(t, rec.Last, "tunnel ghost")
+	require.Contains(t, rec.Last, "node ghost")
 	require.Empty(t, rec.Skipped)
 	st, err := env.client.Status(ctxT(t))
 	require.NoError(t, err)
@@ -285,4 +290,27 @@ func TestAutoUpdateRecordsRollback(t *testing.T) {
 		warned = warned || strings.Contains(w.Message, "rolled back")
 	}
 	require.True(t, warned)
+}
+
+// A tunnel or node counts once it worked at any check since the update
+// (a DEGRADED poll is not a failure); one removed or disabled meanwhile is
+// never missed.
+func TestAutoMissing(t *testing.T) {
+	cfg := &config.Config{
+		Nodes:   []config.Node{{ID: "de-1"}, {ID: "nl-1"}},
+		Tunnels: []config.Tunnel{{ID: "a", Enabled: true}, {ID: "b", Enabled: true}, {ID: "off"}},
+	}
+	p := autoPending{Tunnels: []string{"a", "b", "off", "gone"}, Nodes: []string{"de-1", "nl-1", "old"}}
+	seen := map[string]bool{"tunnel a": true, "node de-1": true}
+	require.Equal(t, []string{"tunnel b", "node nl-1"}, autoMissing(p, seen, cfg))
+	seen["tunnel b"], seen["node nl-1"] = true, true
+	require.Empty(t, autoMissing(p, seen, cfg))
+}
+
+func TestCheckDue(t *testing.T) {
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	require.True(t, checkDue(now, time.Time{}))
+	require.True(t, checkDue(now, now.Add(-autoCheckEvery)))
+	require.False(t, checkDue(now, now.Add(-time.Minute)))
+	require.True(t, checkDue(now, now.Add(time.Hour)), "a check time in the future is due at once")
 }
