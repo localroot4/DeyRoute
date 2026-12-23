@@ -332,6 +332,29 @@ func TestRenderConfinesNATInterfaces(t *testing.T) {
 	require.Equal(t, 1, strings.Count(both, "chain forward"))
 }
 
+// A hub DNAT in the backend control range (the hidden map of the echo
+// probe on a WireGuard rung, a canary) is only in the output chain: in
+// prerouting any source would reach the node past the input chain's drop.
+// A user port keeps both copies.
+func TestRenderHubDNATInControlRangeIsOutputOnly(t *testing.T) {
+	out := Render(Spec{CtlLow: 30000, CtlHigh: 31999, NAT: []backend.NATRule{
+		{Proto: "tcp", DportLow: 443, ToAddr: "10.77.3.2", ToPort: 443},
+		{Proto: "tcp", DportLow: 30500, ToAddr: "10.77.3.2", ToPort: 31700},
+	}})
+	pre := out[strings.Index(out, "chain prerouting"):strings.Index(out, "chain output")]
+	post := out[strings.Index(out, "chain output"):]
+	require.Contains(t, pre, "tcp dport 443 dnat")
+	require.NotContains(t, pre, "30500", pre)
+	require.Contains(t, post, "tcp dport 443 dnat")
+	require.Contains(t, post, "tcp dport 30500 dnat")
+
+	only := Render(Spec{CtlLow: 30000, CtlHigh: 31999, NAT: []backend.NATRule{
+		{Proto: "tcp", DportLow: 30500, ToAddr: "10.77.3.2", ToPort: 31700},
+	}})
+	require.NotContains(t, only, "chain prerouting")
+	require.Contains(t, only, "chain output")
+}
+
 // TestRenderNATOrderIndependent: rules that tie on protocol and ports are
 // ordered by interface, address and target port, so every input order
 // renders the same table.
