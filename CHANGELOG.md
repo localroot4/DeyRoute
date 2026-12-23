@@ -6,6 +6,25 @@ All notable changes to DEYROUTE are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- `deyroute node remove` now gives new backend tokens to the removed node's
+  tunnels that the front (CDN) mode serves, so the removed node can no
+  longer use them; the tunnels restart once with the new tokens.
+- A node joining under the id of an earlier, removed node can no longer
+  get that node's pending `rotate-ca` certificate.
+- Dependencies: `golang.org/x/net` 0.64.0 and `go-jose` 4.1.5 (fixes for
+  GO-2026-7051, GO-2026-6812 and GO-2026-6813).
+
+### Fixed
+
+- A node limits every `fetch.proxy` download to 512 MiB, whatever the hub
+  asks for.
+- A retried self-update with the same binary keeps the real previous
+  binary for `update --rollback`.
+- Hub and node remove the partial backend downloads a crash left in
+  `/var/lib/deyroute/bin`.
+
 ## [0.3.2] - 2026-10-30
 
 ### Added — Telegram in the security audit

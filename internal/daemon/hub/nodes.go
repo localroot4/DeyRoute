@@ -135,6 +135,29 @@ func (l *local) NodeRename(_ context.Context, id, name string) error {
 	return nil
 }
 
+// frontTokenTunnels returns the tunnels of ids that the hub's front data
+// path serves: the front listener is on and the tunnel has a node on the
+// front route.
+func frontTokenTunnels(cfg *config.Config, ids []string) []string {
+	if cfg == nil || cfg.Hub == nil || !cfg.Hub.Front.Enabled {
+		return nil
+	}
+	var out []string
+	for _, id := range ids {
+		t, ok := cfg.Tunnel(id)
+		if !ok {
+			continue
+		}
+		for _, n := range t.Nodes {
+			if node, ok := cfg.NodeByID(n); ok && node.Route == config.RouteFront {
+				out = append(out, id)
+				break
+			}
+		}
+	}
+	return out
+}
+
 // NodeRemove implements api.Local (section 14: stops its tunnels, revokes
 // its certificate, drops its firewall entry). A tunnel whose only node it
 // is refuses the removal (DEY-C008); otherwise the node leaves every
@@ -192,6 +215,17 @@ func (l *local) NodeRemove(ctx context.Context, id string) error {
 	}
 	h.forgetNodeInstalls(id)
 	h.requestFirewall()
+	// The removed node still knows the tokens of its tunnels. The firewall
+	// keeps it off the backends, but the front data path does not check the
+	// firewall, so those tokens change; reconcileAll restarts with the new.
+	for _, t := range frontTokenTunnels(h.Config(), affected) {
+		tok, err := h.secretStore().RotateToken(t)
+		if err != nil {
+			h.log.Warn("cannot rotate the token of a tunnel of the removed node", dlog.Node(id), dlog.Tunnel(t), dlog.Err(err))
+			continue
+		}
+		dlog.RegisterSecret(tok)
+	}
 	if len(affected) > 0 {
 		if err := h.reconcileAll(ctx); err != nil {
 			h.log.Warn("reconcile after node removal failed", dlog.Node(id), dlog.Err(err))
