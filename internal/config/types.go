@@ -6,6 +6,8 @@ package config
 
 import (
 	"fmt"
+	"net/netip"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -388,6 +390,16 @@ func (h *Hub) Info() HubInfo {
 		return HubInfo{}
 	}
 	return HubInfo{Name: h.Name, PublicIP: h.PublicIP, PublicIP6: h.PublicIP6, Domain: h.Domain, ControlPort: h.ControlPort, DecoySNIs: h.DecoySNIs}
+}
+
+// HasIPv6 reports whether the hub has a public IPv6 address: public_ip6,
+// or an IPv6 public_ip (validation accepts either family there).
+func (h HubInfo) HasIPv6() bool {
+	if strings.TrimSpace(h.PublicIP6) != "" {
+		return true
+	}
+	a, err := netip.ParseAddr(strings.TrimSpace(h.PublicIP))
+	return err == nil && a.Is6() && !a.Is4In6()
 }
 
 // LadderRef is tunnels[].ladder: either the name of a ladder profile or an

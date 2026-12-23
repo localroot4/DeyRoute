@@ -798,7 +798,7 @@ func serverName(h config.HubInfo) string {
 // listenAddr is "::" (dual stack) when the hub has a public IPv6, else
 // "0.0.0.0" (section 10).
 func listenAddr(h config.HubInfo) string {
-	if strings.TrimSpace(h.PublicIP6) != "" {
+	if h.HasIPv6() {
 		return "::"
 	}
 	return "0.0.0.0"
