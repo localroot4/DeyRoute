@@ -212,6 +212,22 @@ func TestInstallBackendNeedsMirror(t *testing.T) {
 	requireBinary(t, filepath.Join(dir, "amneziawg-go"), "AWG")
 }
 
+// A backend install that died mid-download leaves .stage-*; the next
+// daemon start removes it and keeps the installed versions.
+func TestRemoveStaleStages(t *testing.T) {
+	root := t.TempDir()
+	l := Layout{Root: root}
+	require.NoError(t, l.RemoveStaleStages(), "no bin directory yet")
+	stage := filepath.Join(l.BackendDir("frp"), stagePrefix+"123")
+	require.NoError(t, os.MkdirAll(stage, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(stage, "download"), []byte("partial"), 0o600))
+	installed := l.BinDir("frp", "v0.71.0")
+	require.NoError(t, os.MkdirAll(installed, 0o755))
+	require.NoError(t, l.RemoveStaleStages())
+	require.NoDirExists(t, stage)
+	require.DirExists(t, installed)
+}
+
 func TestInstalledVersionsAndRemove(t *testing.T) {
 	l := Layout{Root: t.TempDir()}
 	for _, v := range []string{"v1.10.0", "v1.2.0", "v1.9.1", ".stage-123"} {

@@ -143,6 +143,9 @@ func Run(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	if err := (install.Layout{Root: o.Root}).RemoveStaleStages(); err != nil {
+		h.log.Warn("cannot remove a stale backend install", dlog.Err(err))
+	}
 	return h.Serve(ctx)
 }
 
