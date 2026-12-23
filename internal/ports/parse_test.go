@@ -296,3 +296,12 @@ func TestParseInputConflictAfterRange(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []Spec{{Listen: 443, Proto: ProtoTCP, Target: "127.0.0.1:8443"}, udp(443)}, got)
 }
+
+// A Persian keyboard types Persian digits and the Persian comma.
+func TestParseInputPersianDigits(t *testing.T) {
+	got, err := ParseInput("۴۴۳، ٢٠٥٣/udp")
+	require.NoError(t, err)
+	want, err := ParseInput("443,2053/udp")
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}

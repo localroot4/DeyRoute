@@ -1105,3 +1105,20 @@ func TestTLSSettingsMenu(t *testing.T) {
 	h.must(" 2) Domain (for ACME)", "HTTP-01 on port 80")
 	h.mustNot("ACME e-mail", "Cloudflare token")
 }
+
+// Persian digits pick menu entries and fill number fields like ASCII ones.
+func TestPersianDigitsInMenusAndFields(t *testing.T) {
+	stub := &apitest.Stub{
+		NodeListFn: func(context.Context) ([]api.NodeInfo, error) {
+			return []api.NodeInfo{sampleNodes()[0]}, nil
+		},
+		PortCheckFn: func(_ context.Context, r api.PortCheckRequest) (api.PortCheckResult, error) {
+			return api.PortCheckResult{Port: r.Port, Proto: r.Proto, BindFree: true}, nil
+		},
+	}
+	h := newHarness(t, Options{Caps: Caps{Unicode: true}, Local: stub})
+	h.choose("۲").choose("۱")
+	h.must("Add tunnel", "Ports: _")
+	h.typeLine("۴۴۳")
+	h.must("✔ 443/tcp is free", "Ports   443/tcp")
+}

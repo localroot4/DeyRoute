@@ -81,3 +81,9 @@ func TestTFallbacks(t *testing.T) {
 		t.Fatal("language changed on error")
 	}
 }
+
+func TestASCIIDigits(t *testing.T) {
+	if got := ASCIIDigits("۰۱۲۳۴۵۶۷۸۹ ٠١٢٣٤٥٦٧٨٩ abc-9"); got != "0123456789 0123456789 abc-9" {
+		t.Fatalf("ASCIIDigits = %q", got)
+	}
+}

@@ -15,7 +15,6 @@ All notable changes to DEYROUTE are documented here. The format follows
   get that node's pending `rotate-ca` certificate.
 - Dependencies: `golang.org/x/net` 0.64.0 and `go-jose` 4.1.5 (fixes for
   GO-2026-7051, GO-2026-6812 and GO-2026-6813).
-
 - On a WireGuard rung the hub's DNAT for its own probe ports (the echo
   probe's hidden port, a canary), which lie in the backend control range
   30000-31999, is only in the output chain; before, any address could
@@ -51,6 +50,9 @@ All notable changes to DEYROUTE are documented here. The format follows
 - A hub whose `hub.public_ip` is an IPv6 address now listens on IPv6 and
   renders its IPv6 firewall sets, as with `hub.public_ip6`; before, the
   tunnels listened on IPv4 only.
+- Persian and Arabic-Indic digits work in every menu choice, wizard answer
+  and port list (`۴۴۳`, `٢٠٥٣`), and the Persian comma `،` separates
+  ports; before, they were ignored or refused.
 
 ## [0.3.2] - 2026-10-30
 
