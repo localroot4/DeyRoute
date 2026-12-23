@@ -24,6 +24,11 @@ All notable changes to DEYROUTE are documented here. The format follows
   binary for `update --rollback`.
 - Hub and node remove the partial backend downloads a crash left in
   `/var/lib/deyroute/bin`.
+- Hysteria2 port hopping: when several tunnels with
+  `hysteria_port_hopping` share a node, only the first one (config order)
+  hops there; before, all of them redirected the same range and every
+  tunnel but one failed on that node. The canary no longer hops, so it
+  never takes the live server's traffic.
 
 ## [0.3.2] - 2026-10-30
 

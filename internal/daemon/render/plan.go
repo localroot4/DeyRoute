@@ -510,6 +510,25 @@ func (p *planner) renderCandidate(b backend.Backend, tr backend.Transport, ri ba
 	}, nil
 }
 
+// hopTaken reports whether a tunnel before tunnel in cfg uses Hysteria2
+// port hopping on node. A node redirects 20000-20999 to one server only, so
+// the first such tunnel (config order) hops and the others dial their
+// control port directly.
+func hopTaken(cfg *config.Config, tunnel, node string) bool {
+	if cfg == nil {
+		return false
+	}
+	for _, t := range cfg.Tunnels {
+		if t.ID == tunnel {
+			return false
+		}
+		if t.Advanced != nil && t.Advanced.HysteriaPortHopping && slices.Contains(t.Nodes, node) {
+			return true
+		}
+	}
+	return false
+}
+
 // renderInput assembles the side-independent RenderInput.
 func (p *planner) renderInput(b backend.Backend, tr backend.Transport, node config.Node, ctl int, configDir string) (backend.RenderInput, error) {
 	t := p.in.Tunnel
@@ -532,6 +551,9 @@ func (p *planner) renderInput(b backend.Backend, tr backend.Transport, node conf
 	}
 	sec := backend.Secrets{Token: p.token, ServerName: serverName(p.in.Hub)}
 	tunnel := t.Clone()
+	if a := tunnel.Advanced; a != nil && a.HysteriaPortHopping && hopTaken(p.in.Cfg, t.ID, node.ID) {
+		a.HysteriaPortHopping = false
+	}
 	if kg, ok := b.(backend.KeyGenerator); ok {
 		keys, err := p.backendKeys(b.Name(), tr, kg)
 		if err != nil {

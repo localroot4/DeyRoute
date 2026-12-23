@@ -95,6 +95,21 @@ func hopFixture(t *testing.T) backend.RenderInput {
 	return in
 }
 
+// The canary of a hopping tunnel never hops: the node's redirect of the
+// range belongs to the live server, and the canary dials its own port.
+func TestCanaryNeverHops(t *testing.T) {
+	in := hopFixture(t)
+	in.Canary = true
+	node, err := New().Render(in, backend.SideNode)
+	require.NoError(t, err)
+	require.Empty(t, node.NAT)
+	hub, err := New().Render(in, backend.SideHub)
+	require.NoError(t, err)
+	for name, f := range hub.Files {
+		require.NotContains(t, string(f), "20000-20999", name)
+	}
+}
+
 func serialize(t *testing.T, side backend.Side, r backend.Rendered) []byte {
 	t.Helper()
 	var b bytes.Buffer

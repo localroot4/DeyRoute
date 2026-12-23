@@ -361,6 +361,22 @@ type lyingRegistry struct{ testRegistry }
 
 func (lyingRegistry) Supports(string, string) bool { return true }
 
+// One node redirects the hopping range to one server: the first tunnel
+// (config order) that hops on a node keeps hopping, later ones do not.
+func TestHopTaken(t *testing.T) {
+	hop := &config.Advanced{HysteriaPortHopping: true}
+	cfg := &config.Config{Tunnels: []config.Tunnel{
+		{ID: "a", Nodes: []string{"de-1"}, Advanced: hop},
+		{ID: "b", Nodes: []string{"de-1", "nl-1"}, Advanced: hop},
+		{ID: "c", Nodes: []string{"fi-1"}, Advanced: hop},
+	}}
+	require.False(t, hopTaken(cfg, "a", "de-1"))
+	require.True(t, hopTaken(cfg, "b", "de-1"))
+	require.False(t, hopTaken(cfg, "b", "nl-1"))
+	require.False(t, hopTaken(cfg, "c", "fi-1"))
+	require.False(t, hopTaken(nil, "a", "de-1"))
+}
+
 func TestCanaryPlan(t *testing.T) {
 	e := newEnv(t)
 	c, err := CanaryPlan(e.input(), 7777)
