@@ -1,6 +1,7 @@
 package install
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -34,7 +35,8 @@ func (s SelfUpdater) LinkPath() string { return s.layout().Path(config.ShortLink
 // Install keeps the current binary as deyroute.prev, installs newBinaryPath as
 // /usr/local/bin/deyroute (temp file 0755 + rename, so a running process keeps
 // its old inode) and makes sure the dey symlink exists. The new binary must
-// already be verified (DownloadRelease).
+// already be verified (DownloadRelease). A binary identical to the current
+// one changes nothing, so a retried update keeps the real previous binary.
 func (s SelfUpdater) Install(newBinaryPath string) error {
 	fi, err := os.Stat(newBinaryPath)
 	if err != nil {
@@ -45,6 +47,9 @@ func (s SelfUpdater) Install(newBinaryPath string) error {
 			WithWhy("the new binary is empty or not a regular file")
 	}
 	cur := s.BinaryPath()
+	if sameContent(cur, newBinaryPath) {
+		return s.EnsureLink()
+	}
 	if _, err := os.Stat(cur); err == nil {
 		if err := copyFileAtomic(cur, s.PrevPath(), 0o755); err != nil {
 			return err
@@ -134,3 +139,13 @@ func (l Layout) SelfUpdate(newBinary string) error {
 
 // Rollback is SelfUpdater{Root: l.Root}.Rollback (architecture contract).
 func (l Layout) Rollback() error { return SelfUpdater(l).Rollback() }
+
+// sameContent reports whether files a and b both exist with equal bytes.
+func sameContent(a, b string) bool {
+	da, err := os.ReadFile(a) // #nosec G304 -- the installed binary below Root
+	if err != nil {
+		return false
+	}
+	db, err := os.ReadFile(b) // #nosec G304 -- the verified new binary
+	return err == nil && bytes.Equal(da, db)
+}
