@@ -2,7 +2,8 @@
 # S40: advanced.proxy_protocol on an frp rung: the service on the node sees the client's IP (PROXY protocol v1), the tunnel stays UP
 # Not one of the spec's S01-S30 (DR-21). The node's service on 127.0.0.1:8443
 # answers every HTTP request with the address it sees: the source of a
-# leading PROXY v1 line when there is one, else the peer address. On
+# leading PROXY v1 line when there is one, else the peer address; a TLS
+# hello gets an immediate 400, like a real service. On
 # frp/tcp without the setting it sees a local address (masked); with
 # advanced.proxy_protocol frpc sends the PROXY line, the service sees the
 # client container's address, tunnel show says client_ip preserved, and the
@@ -16,11 +17,19 @@ sh_on node1 "cat > /usr/local/bin/it-seen-ip.py <<'PY'
 import asyncio
 async def handle(r, w):
     try:
-        line = await asyncio.wait_for(r.readline(), 5)
         ip = w.get_extra_info('peername')[0]
-        if line.startswith(b'PROXY '):
-            ip = line.split()[2].decode()
-            line = await asyncio.wait_for(r.readline(), 5)
+        first = await asyncio.wait_for(r.read(1), 5)
+        if first == b'P':
+            ip = (first + await asyncio.wait_for(r.readline(), 5)).split()[2].decode()
+            first = await asyncio.wait_for(r.read(1), 5)
+        if first == b'\x16':
+            # A TLS hello (the tunnel's health probe): answer at once, as a
+            # real service does, so the probe never waits for silence.
+            w.write(b'HTTP/1.0 400 Bad Request\r\n\r\n')
+            await w.drain()
+            w.close()
+            return
+        line = first + await asyncio.wait_for(r.readline(), 5)
         while line not in (b'\r\n', b'\n', b''):
             line = await asyncio.wait_for(r.readline(), 5)
         w.write(b'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\n' + ip.encode() + b'\n')
