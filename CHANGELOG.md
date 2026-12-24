@@ -6,6 +6,8 @@ All notable changes to DEYROUTE are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-24
+
 ### Security
 
 - `deyroute node remove` now gives new backend tokens to the removed node's
