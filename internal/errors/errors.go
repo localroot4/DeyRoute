@@ -228,9 +228,6 @@ func Join(errs ...error) error { return stderrors.Join(errs...) }
 // Is is re-exported from the standard library.
 func Is(err, target error) bool { return stderrors.Is(err, target) }
 
-// Unwrap is re-exported from the standard library.
-func Unwrap(err error) error { return stderrors.Unwrap(err) }
-
 // Plain is re-exported errors.New for internal sentinel errors.
 func Plain(text string) error { return stderrors.New(text) }
 

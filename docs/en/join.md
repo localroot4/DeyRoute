@@ -255,7 +255,10 @@ deyroute node remove nl-1
 ```
 
 This stops every tunnel transport on the node (its tunnels continue on their
-other nodes), revokes its certificate and removes its IP from the firewall. A
+other nodes), revokes its certificate and removes its IP from the firewall.
+With the front (CDN) mode on, its tunnels that the front serves also get new
+backend tokens, so the removed server cannot use the old ones; those tunnels
+restart once. A
 tunnel whose only node it is must get another node first
 (`deyroute tunnel backup add <tunnel> --node <id>`) or be deleted; otherwise the
 removal is refused with `DEY-C008`. It

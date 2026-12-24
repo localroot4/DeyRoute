@@ -41,15 +41,6 @@ func TOMLString(s string) string {
 	return b.String()
 }
 
-// TOMLStringArray renders ["a", "b"].
-func TOMLStringArray(items []string) string {
-	q := make([]string, len(items))
-	for i, s := range items {
-		q[i] = TOMLString(s)
-	}
-	return "[" + strings.Join(q, ", ") + "]"
-}
-
 // JSONIndent marshals v with two-space indentation and a trailing newline,
 // without HTML escaping (deterministic; struct field order is preserved,
 // maps are sorted by encoding/json).

@@ -192,12 +192,21 @@ func Render(s Spec) string {
 	if len(n.nat) > 0 {
 		var pre, out []string
 		for _, r := range n.nat {
-			pre = append(pre, natRuleTexts(r)...)
-			if r.to.IsValid() && r.iface == "" {
+			hubDNAT := r.to.IsValid() && r.iface == ""
+			// A hub DNAT in the backend control range (the echo probe's
+			// hidden map, a canary) serves the hub's own probes only. In
+			// prerouting it would forward any source to the node, past the
+			// input chain that drops the range for everyone else.
+			if !hubDNAT || n.ctlLow == 0 || r.lo < n.ctlLow || r.hi > n.ctlHigh {
+				pre = append(pre, natRuleTexts(r)...)
+			}
+			if hubDNAT {
 				out = append(out, natRuleTexts(r)...)
 			}
 		}
-		blocks = append(blocks, renderChain("prerouting", hdrPrerouting, pre))
+		if len(pre) > 0 {
+			blocks = append(blocks, renderChain("prerouting", hdrPrerouting, pre))
+		}
 		if len(out) > 0 {
 			blocks = append(blocks, renderChain("output", hdrOutput, out))
 		}

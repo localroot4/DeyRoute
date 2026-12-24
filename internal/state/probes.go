@@ -106,6 +106,40 @@ func (s *Store) ProbeKeys() ([]string, error) {
 	return out, nil
 }
 
+// PruneProbes deletes every probe history whose key keep refuses (a rung,
+// node or port the tunnel no longer has) and returns how many went.
+// Without it such histories stay for good and the database outgrows its
+// budget over months.
+func (s *Store) PruneProbes(keep func(key string) bool) (int, error) {
+	n := 0
+	err := s.db.Update(func(tx *bolt.Tx) error {
+		root, err := bucket(tx, BucketProbes)
+		if err != nil {
+			return err
+		}
+		var gone [][]byte
+		if err := root.ForEach(func(k, v []byte) error {
+			if v == nil && !keep(string(k)) {
+				gone = append(gone, append([]byte(nil), k...))
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		for _, k := range gone {
+			if err := root.DeleteBucket(k); err != nil {
+				return err
+			}
+		}
+		n = len(gone)
+		return nil
+	})
+	if err != nil {
+		return 0, s.fail("prune probes", err)
+	}
+	return n, nil
+}
+
 // seqKey encodes a sequence number as an 8-byte big-endian key so that
 // bbolt's byte ordering equals numeric ordering.
 func seqKey(seq uint64) []byte {

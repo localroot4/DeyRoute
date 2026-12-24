@@ -6,6 +6,63 @@ All notable changes to DEYROUTE are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-24
+
+### Security
+
+- `deyroute node remove` now gives new backend tokens to the removed node's
+  tunnels that the front (CDN) mode serves, so the removed node can no
+  longer use them; the tunnels restart once with the new tokens.
+- A node joining under the id of an earlier, removed node can no longer
+  get that node's pending `rotate-ca` certificate.
+- Dependencies: `golang.org/x/net` 0.64.0 and `go-jose` 4.1.5 (fixes for
+  GO-2026-7051, GO-2026-6812 and GO-2026-6813).
+- On a WireGuard rung the hub's DNAT for its own probe ports (the echo
+  probe's hidden port, a canary), which lie in the backend control range
+  30000-31999, is only in the output chain; before, any address could
+  reach the node through it.
+
+### Fixed
+
+- A node limits every `fetch.proxy` download to 512 MiB, whatever the hub
+  asks for.
+- A retried self-update with the same binary keeps the real previous
+  binary for `update --rollback`.
+- Hub and node remove the partial backend downloads a crash left in
+  `/var/lib/deyroute/bin`.
+- Hysteria2 port hopping: when several tunnels with
+  `hysteria_port_hopping` share a node, only the first one (config order)
+  hops there; before, all of them redirected the same range and every
+  tunnel but one failed on that node. The canary no longer hops, so it
+  never takes the live server's traffic.
+- The probe history of a rung, node or port that left its tunnel is
+  deleted at the next reconcile; before, it stayed in `state.db` for good
+  and a busy hub outgrew the database budget over months.
+- Telegram: a change of state (`down` after `up`, `node_offline` after
+  `node_online`) inside the one-minute rate window is sent, so the last
+  message always tells the current state. Only selected events wait in the
+  notification queue, so a burst of other events no longer pushes a
+  selected one out.
+- Automatic update: a tunnel counts as working once it was UP or DEGRADED
+  at any check after the update, and a tunnel or node removed or disabled
+  meanwhile no longer counts as missing; before, one degraded tunnel at
+  the wrong moment rolled back a good release and skipped it for good. A
+  release check time in the future (clock was ahead) no longer blocks the
+  checks.
+- A hub whose `hub.public_ip` is an IPv6 address now listens on IPv6 and
+  renders its IPv6 firewall sets, as with `hub.public_ip6`; before, the
+  tunnels listened on IPv4 only.
+- Persian and Arabic-Indic digits work in every menu choice, wizard answer
+  and port list (`۴۴۳`, `٢٠٥٣`), and the Persian comma `،` separates
+  ports; before, they were ignored or refused.
+- `deyroute` without any terminal (ssh without `-t`, cron) now says how to
+  reach the menu or which command to run (`DEY-C025`, exit 1) instead of
+  "Unexpected error" (exit 2). `deyroute --json` and a group of commands
+  under `--json` (`deyroute --json node`) are `DEY-C025` too, so stdout
+  never carries a menu or help text where JSON was asked for.
+- After restoring an IPv6 hub the printed `hub announce-move` address has
+  brackets (`[2001:db8::10]:44433`) and works.
+
 ## [0.3.2] - 2026-10-30
 
 ### Added — Telegram in the security audit

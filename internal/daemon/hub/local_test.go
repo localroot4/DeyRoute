@@ -517,3 +517,24 @@ func backupConfig(t *testing.T, path string) string {
 		}
 	}
 }
+
+// A removed node still knows the tokens of its tunnels, and the front data
+// path does not check the firewall: the tunnels the front serves get new
+// tokens. Without the front listener, or without a front node, nothing
+// changes (the firewall keeps the removed node off the backends).
+func TestFrontTokenTunnels(t *testing.T) {
+	cfg := &config.Config{
+		Hub: &config.Hub{Front: config.HubFront{Enabled: true}},
+		Nodes: []config.Node{
+			{ID: "de-1", Route: config.RouteFront},
+			{ID: "nl-1"},
+		},
+		Tunnels: []config.Tunnel{
+			{ID: "viafront", Nodes: []string{"nl-1", "de-1"}},
+			{ID: "direct", Nodes: []string{"nl-1"}},
+		},
+	}
+	require.Equal(t, []string{"viafront"}, frontTokenTunnels(cfg, []string{"viafront", "direct", "gone"}))
+	cfg.Hub.Front.Enabled = false
+	require.Empty(t, frontTokenTunnels(cfg, []string{"viafront", "direct"}))
+}

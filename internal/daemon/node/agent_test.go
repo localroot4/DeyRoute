@@ -30,6 +30,7 @@ import (
 	"github.com/localroot4/deyroute/internal/config"
 	deyerr "github.com/localroot4/deyroute/internal/errors"
 	"github.com/localroot4/deyroute/internal/health"
+	"github.com/localroot4/deyroute/internal/install"
 	"github.com/localroot4/deyroute/internal/systemd"
 	"github.com/localroot4/deyroute/internal/version"
 )
@@ -618,6 +619,15 @@ func TestFetchProxy(t *testing.T) {
 	requireCode(t, err, deyerr.N050)
 	_, err = call[api.FetchResult](t, s, api.CmdFetchProxy, api.FetchArgs{URL: srv.URL + "/x", UploadID: "up-8", MaxBytes: 4})
 	requireCode(t, err, deyerr.N051)
+}
+
+// The hub's max_bytes lowers the fetch.proxy cap but never lifts it, with
+// or without a sha256.
+func TestFetchLimit(t *testing.T) {
+	require.Equal(t, install.DefaultMaxBytes, fetchLimit(0, install.DefaultMaxBytes))
+	require.Equal(t, install.DefaultMaxBytes, fetchLimit(1e12, install.DefaultMaxBytes))
+	require.Equal(t, int64(1024), fetchLimit(1024, install.DefaultMaxBytes))
+	require.Equal(t, int64(MaxUnverifiedBytes), fetchLimit(-1, MaxUnverifiedBytes))
 }
 
 // telegramClient sends every request to srv whatever the URL host.

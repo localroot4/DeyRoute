@@ -371,3 +371,13 @@ func TestReservedNodeID(t *testing.T) {
 		t.Fatalf("want C007 for node id canary, got %v", err)
 	}
 }
+
+// An IPv6 public_ip (validation accepts it) counts like public_ip6: the
+// tunnels then listen on IPv6 too.
+func TestHubInfoHasIPv6(t *testing.T) {
+	require.False(t, HubInfo{PublicIP: "203.0.113.1"}.HasIPv6())
+	require.True(t, HubInfo{PublicIP: "203.0.113.1", PublicIP6: "2001:db8::1"}.HasIPv6())
+	require.True(t, HubInfo{PublicIP: "2001:db8::1"}.HasIPv6())
+	require.False(t, HubInfo{PublicIP: "::ffff:203.0.113.1"}.HasIPv6())
+	require.False(t, HubInfo{}.HasIPv6())
+}

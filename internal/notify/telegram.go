@@ -69,6 +69,11 @@ type Telegram struct {
 
 	mu     sync.Mutex
 	limits map[string]*limitState
+	// lastState is the state event (stateEvents) last sent per tunnel or
+	// node (rateScope): a state event that differs from it is never
+	// suppressed, so the last message tells the current state (down after
+	// up within a minute).
+	lastState map[string]string
 }
 
 // limitState is the rate limiter of one (tunnel, type) key.
@@ -129,15 +134,16 @@ func NewTelegram(o TelegramOptions) (*Telegram, error) {
 		rate = DefaultRateLimit
 	}
 	return &Telegram{
-		token:   token,
-		chatID:  chatID,
-		hub:     strings.TrimSpace(o.Hub),
-		apiBase: base,
-		events:  events,
-		sender:  sender,
-		now:     now,
-		rate:    rate,
-		limits:  make(map[string]*limitState),
+		token:     token,
+		chatID:    chatID,
+		hub:       strings.TrimSpace(o.Hub),
+		apiBase:   base,
+		events:    events,
+		sender:    sender,
+		now:       now,
+		rate:      rate,
+		limits:    make(map[string]*limitState),
+		lastState: make(map[string]string),
 	}, nil
 }
 
@@ -170,13 +176,18 @@ func (t *Telegram) Notify(ctx context.Context, e state.Event) error {
 		st = &limitState{}
 		t.limits[key] = st
 	}
-	if d := now.Sub(st.last); !st.last.IsZero() && d >= 0 && d < t.rate {
+	scope := rateScope(e)
+	changed := stateEvents[e.Type] && t.lastState[scope] != e.Type
+	if d := now.Sub(st.last); !st.last.IsZero() && d >= 0 && d < t.rate && !changed {
 		st.suppressed++
 		t.mu.Unlock()
 		return nil
 	}
 	suppressed := st.suppressed
 	st.last, st.suppressed = now, 0
+	if stateEvents[e.Type] {
+		t.lastState[scope] = e.Type
+	}
 	t.mu.Unlock()
 
 	if err := t.Send(ctx, format(t.hub, e, suppressed)); err != nil {
@@ -298,9 +309,19 @@ func (t *Telegram) pruneLocked(now time.Time) {
 // rateKey is the (tunnel, type) key; node events without a tunnel are keyed
 // by node so two nodes going offline are both reported.
 func rateKey(e state.Event) string {
-	scope := e.Tunnel
-	if scope == "" && e.Node != "" {
-		scope = "node:" + e.Node
+	return rateScope(e) + "\x00" + e.Type
+}
+
+// stateEvents are the events that tell the state of a tunnel or node.
+var stateEvents = map[string]bool{
+	state.EvTunnelUp: true, state.EvTunnelDown: true,
+	state.EvNodeOnline: true, state.EvNodeOffline: true,
+}
+
+// rateScope is the tunnel of e, or "node:<id>" for a node event.
+func rateScope(e state.Event) string {
+	if e.Tunnel == "" && e.Node != "" {
+		return "node:" + e.Node
 	}
-	return scope + "\x00" + e.Type
+	return e.Tunnel
 }

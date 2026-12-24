@@ -73,7 +73,7 @@ func FirewallSpec(cfg *config.Config, activeHub []Side, joinWindow bool, unknown
 	}
 	if cfg.Hub != nil {
 		s.ControlPort = cfg.Hub.ControlPort
-		s.IPv6 = strings.TrimSpace(cfg.Hub.PublicIP6) != ""
+		s.IPv6 = cfg.Hub.Info().HasIPv6()
 		// The hub overrides FrontPort with the port the listener is really
 		// bound to (like ControlPort); this is what the configuration asks for.
 		if p := cfg.Hub.FrontPort(); p != 0 {

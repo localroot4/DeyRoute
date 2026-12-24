@@ -38,6 +38,9 @@ const WGTimeout = 2 * time.Minute
 // logic: it gets the daemon connection (or the dial error, shown as
 // DEY-X003 above the menu) and the local operations of this package.
 func (g *Globals) runTUI(context.Context) error {
+	if g.JSON {
+		return usageErr(i18n.T(i18n.CLIMenuNoJSON))
+	}
 	// The local operations below run in the TUI's goroutines: open the CLI
 	// log now so they only read it.
 	g.logger()

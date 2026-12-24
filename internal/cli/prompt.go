@@ -60,7 +60,7 @@ func (g *Globals) readLine() (string, error) {
 		if a.err != nil && (a.err != io.EOF || a.s == "") {
 			return "", errAborted
 		}
-		return strings.TrimSpace(a.s), nil
+		return i18n.ASCIIDigits(strings.TrimSpace(a.s)), nil
 	case <-ctx.Done():
 		fmt.Fprintln(g.promptOut())
 		return "", errAborted

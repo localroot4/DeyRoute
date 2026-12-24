@@ -115,6 +115,15 @@ func checkHTTPS(raw string) (*url.URL, bool) {
 	return u, true
 }
 
+// fetchLimit is the download cap of fetch.proxy: the hub's max_bytes, at
+// most capBytes (also when it asks for none).
+func fetchLimit(requested, capBytes int64) int64 {
+	if requested <= 0 || requested > capBytes {
+		return capBytes
+	}
+	return requested
+}
+
 // fetchProxy answers fetch.proxy (section 5, GitHub from Iran): download
 // URL (https only), verify its sha256 (when given), then upload it to the
 // hub's pending upload id. Nothing downloaded is ever executed here.
@@ -149,10 +158,7 @@ func (a *agent) fetchProxy(ctx context.Context, args api.FetchArgs) (api.FetchRe
 	var size int64
 	var sum string
 	if want == "" {
-		limit := args.MaxBytes
-		if limit <= 0 || limit > MaxUnverifiedBytes {
-			limit = MaxUnverifiedBytes
-		}
+		limit := fetchLimit(args.MaxBytes, MaxUnverifiedBytes)
 		ro.MaxBytes = limit
 		f.MaxBytes = limit
 		f.Client, cleanup = a.downloadClient()
@@ -164,10 +170,9 @@ func (a *agent) fetchProxy(ctx context.Context, args api.FetchArgs) (api.FetchRe
 		h := sha256.Sum256(data)
 		body, size, sum = bytes.NewReader(data), int64(len(data)), hex.EncodeToString(h[:])
 	} else {
-		limit := args.MaxBytes
-		if limit <= 0 {
-			limit = install.DefaultMaxBytes
-		}
+		// A wrong sha256 shows only after the whole body is on the node's
+		// disk, so the hub's max_bytes never lifts the cap.
+		limit := fetchLimit(args.MaxBytes, install.DefaultMaxBytes)
 		ro.MaxBytes = limit
 		f.MaxBytes = limit
 		f.Client, cleanup = a.downloadClient()
@@ -210,9 +215,12 @@ const (
 )
 
 // cleanDownloads removes staging files a previous agent left behind when
-// it stopped in the middle of a fetch.proxy or self.update download, so
-// repeated crashes cannot fill the disk.
+// it stopped in the middle of a fetch.proxy, self.update or backend
+// download, so repeated crashes cannot fill the disk.
 func (a *agent) cleanDownloads() {
+	if err := (install.Layout{Root: a.o.Root}).RemoveStaleStages(); err != nil {
+		a.log.Warn("cannot remove a stale backend install", dlog.Err(err))
+	}
 	dir := a.path(DownloadDir)
 	entries, err := os.ReadDir(dir)
 	if err != nil {

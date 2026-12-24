@@ -24,9 +24,7 @@ const (
 	CLIColWant      Key = "cli.col.want"
 	CLIColLive      Key = "cli.col.live"
 	CLIColChangedBy Key = "cli.col.changed_by"
-	CLIColOnline    Key = "cli.col.online"
 	CLIColProfile   Key = "cli.col.profile"
-	CLIColPending   Key = "cli.col.pending"
 
 	CLITunePlanTitle       Key = "cli.tune.plan_title"
 	CLITuneHostHub         Key = "cli.tune.host_hub"
@@ -49,8 +47,6 @@ const (
 	CLITuneCheckOK         Key = "cli.tune.check_ok"
 	CLITuneRuntime         Key = "cli.tune.runtime"
 	CLITuneCheckFound      Key = "cli.tune.check_found"
-	CLITuneNodesTitle      Key = "cli.tune.nodes_title"
-	CLITuneOldAgent        Key = "cli.tune.old_agent"
 	TUIOpSettings          Key = "tui.op.settings"
 	TUIOpSettingsIntro     Key = "tui.op.settings_intro"
 	TuneHelpSpeed          Key = "tune.help.speed"
@@ -81,9 +77,6 @@ const (
 	CLITuneStatusSection   Key = "cli.tune.status_section"
 	CLITuneSettingsSection Key = "cli.tune.settings_section"
 	CLITuneTotalSection    Key = "cli.tune.total_section"
-	CLITuneLabelProfile    Key = "cli.tune.label_profile"
-	CLITuneLabelBBR        Key = "cli.tune.label_bbr"
-	CLITuneLabelServer     Key = "cli.tune.label_server"
 	CLITuneHostHubTitle    Key = "cli.tune.host_hub_title"
 	CLITuneHostNodeTitle   Key = "cli.tune.host_node_title"
 
@@ -160,9 +153,7 @@ var tuneEN = map[Key]string{
 	CLIColWant:      "WANT",
 	CLIColLive:      "LIVE",
 	CLIColChangedBy: "CHANGED BY",
-	CLIColOnline:    "ONLINE",
 	CLIColProfile:   "PROFILE",
-	CLIColPending:   "PENDING",
 
 	CLITunePlanTitle:       "Automatic tuning plan",
 	CLITuneHostHub:         "hub",
@@ -185,8 +176,6 @@ var tuneEN = map[Key]string{
 	CLITuneCheckOK:         "  every tuned value is in effect",
 	CLITuneRuntime:         "a runtime write",
 	CLITuneCheckFound:      "%d tuned values differ from what deyroute set.",
-	CLITuneNodesTitle:      "Nodes:",
-	CLITuneOldAgent:        "too old for auto (gets balanced)",
 	TUIOpSettings:          "Settings in effect",
 	TUIOpSettingsIntro:     "The kernel and service settings deyroute set on the hub, in groups. Choose a group to see what it is for and every value in it.",
 	TuneHelpSpeed:          "How fast data moves: BBR keeps the speed up on long and lossy paths (Iran to abroad), fq paces each connection, and connections keep their speed after a pause.",
@@ -217,9 +206,6 @@ var tuneEN = map[Key]string{
 	CLITuneStatusSection:   "AUTOMATIC TUNING",
 	CLITuneSettingsSection: "SETTINGS IN EFFECT · %s",
 	CLITuneTotalSection:    "TOTAL",
-	CLITuneLabelProfile:    "Profile",
-	CLITuneLabelBBR:        "BBR",
-	CLITuneLabelServer:     "This server",
 	CLITuneHostHubTitle:    "HUB",
 	CLITuneHostNodeTitle:   "NODE %s",
 

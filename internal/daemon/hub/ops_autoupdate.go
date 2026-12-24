@@ -322,7 +322,7 @@ func (h *Hub) autoUpdateTick(ctx context.Context) {
 	}
 	rec := h.autoRecord()
 	now := h.now()
-	if now.Sub(rec.CheckedAt) >= autoCheckEvery {
+	if checkDue(now, rec.CheckedAt) {
 		info, err := h.checkRelease(ctx)
 		if err != nil {
 			h.log.Info("release check of the automatic update failed", dlog.Err(err), dlog.Code(deyerr.As(err).Code))
@@ -351,10 +351,20 @@ func (h *Hub) autoUpdateTick(ctx context.Context) {
 	h.autoApply(ctx, target)
 }
 
-// autoHealthy lists the tunnels UP and the nodes online now.
-func (h *Hub) autoHealthy() (tunnels, nodes []string) {
+// checkDue reports whether the release check is due: autoCheckEvery after
+// the last one, or at once when that time lies in the future (written
+// while the clock was ahead; it would block checks until the clock got
+// there).
+func checkDue(now, checked time.Time) bool {
+	d := now.Sub(checked)
+	return d >= autoCheckEvery || d < 0
+}
+
+// autoHealthy lists the tunnels UP (with degraded also those DEGRADED: a
+// tunnel that carries traffic) and the nodes online now.
+func (h *Hub) autoHealthy(degraded bool) (tunnels, nodes []string) {
 	for _, c := range h.tun.all() {
-		if ts, ok := c.liveState(); ok && ts.State == state.StateUp {
+		if ts, ok := c.liveState(); ok && (ts.State == state.StateUp || degraded && ts.State == state.StateDegraded) {
 			tunnels = append(tunnels, c.id)
 		}
 	}
@@ -370,7 +380,7 @@ func (h *Hub) autoHealthy() (tunnels, nodes []string) {
 // after recording what works now.
 func (h *Hub) autoApply(ctx context.Context, target string) {
 	path := h.path(AutoPendingPath)
-	tunnels, nodes := h.autoHealthy()
+	tunnels, nodes := h.autoHealthy(false)
 	p := autoPending{From: version.Version, To: target, At: h.now(), Tunnels: tunnels, Nodes: nodes}
 	for _, k := range h.Config().NewerKeysInUse() {
 		p.Keys = append(p.Keys, k.Key)
@@ -455,8 +465,16 @@ func (h *Hub) autoVerify(ctx context.Context, p autoPending) ([]string, error) {
 	if err := sleepCtx(ctx, h.o.AutoUpdateSettle); err != nil {
 		return nil, err
 	}
+	seen := map[string]bool{}
 	for {
-		missing := autoMissing(p, h.autoHealthy)
+		tunnels, nodes := h.autoHealthy(true)
+		for _, t := range tunnels {
+			seen["tunnel "+t] = true
+		}
+		for _, n := range nodes {
+			seen["node "+n] = true
+		}
+		missing := autoMissing(p, seen, h.Config())
 		if len(missing) == 0 || h.o.Now().Sub(start) >= h.o.AutoUpdateVerify {
 			return missing, nil
 		}
@@ -466,18 +484,19 @@ func (h *Hub) autoVerify(ctx context.Context, p autoPending) ([]string, error) {
 	}
 }
 
-// autoMissing names the tunnels and nodes of p that do not work now.
-func autoMissing(p autoPending, healthy func() (tunnels, nodes []string)) []string {
-	tunnels, nodes := healthy()
+// autoMissing names the tunnels and nodes of p that have not worked at any
+// check since the update (seen: "tunnel <id>", "node <id>"). One that left
+// cfg, or a tunnel disabled meanwhile, is not missed.
+func autoMissing(p autoPending, seen map[string]bool, cfg *config.Config) []string {
 	var out []string
-	for _, t := range p.Tunnels {
-		if !slices.Contains(tunnels, t) {
-			out = append(out, "tunnel "+t)
+	for _, id := range p.Tunnels {
+		if t, ok := cfg.Tunnel(id); ok && t.Enabled && !seen["tunnel "+id] {
+			out = append(out, "tunnel "+id)
 		}
 	}
-	for _, n := range p.Nodes {
-		if !slices.Contains(nodes, n) {
-			out = append(out, "node "+n)
+	for _, id := range p.Nodes {
+		if _, ok := cfg.NodeByID(id); ok && !seen["node "+id] {
+			out = append(out, "node "+id)
 		}
 	}
 	return out

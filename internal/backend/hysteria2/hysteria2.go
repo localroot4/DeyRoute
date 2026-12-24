@@ -268,7 +268,9 @@ func plan(in backend.RenderInput) (planned, error) {
 		if adv.HysteriaDownMbps > 0 {
 			down = adv.HysteriaDownMbps
 		}
-		hop = adv.HysteriaPortHopping
+		// The canary never hops: the node's redirect of the range belongs
+		// to the tunnel's live server.
+		hop = adv.HysteriaPortHopping && !in.Canary
 	}
 	if hop && in.ControlPort >= HopLow && in.ControlPort <= HopHigh {
 		return planned{}, fail("the control port lies inside the port hopping range")

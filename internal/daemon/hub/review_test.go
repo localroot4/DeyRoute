@@ -312,6 +312,19 @@ func TestNodeRemoveForgetsItsRecords(t *testing.T) {
 	require.False(t, done)
 }
 
+// A pending rotate-ca certificate left from an earlier node of the same id
+// (written after its removal by a late reissue) is dropped when a new node
+// joins under that id.
+func TestJoinDropsStalePendingCert(t *testing.T) {
+	env := startHub(t, nil)
+	require.NoError(t, env.h.st.PutMeta(metaPendingCert+"de-1", "sha256:"+hex.EncodeToString(make([]byte, 32))))
+	env.joinNode("de-1")
+	var pending string
+	ok, err := env.h.st.GetMeta(metaPendingCert+"de-1", &pending)
+	require.NoError(t, err)
+	require.False(t, ok)
+}
+
 // publishRelease publishes deyroute ver for arch on rs (latest and v<ver>).
 func publishRelease(t *testing.T, rs *releaseServer, ver, arch string, bin []byte) {
 	t.Helper()

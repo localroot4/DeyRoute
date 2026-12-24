@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -348,7 +349,7 @@ func newRestoreCmd(g *Globals) *cobra.Command {
 				// The address in effect after the restore (moved or kept).
 				at := res.PublicIP
 				if info.ControlPort > 0 {
-					at = res.PublicIP + ":" + strconv.Itoa(info.ControlPort)
+					at = net.JoinHostPort(res.PublicIP, strconv.Itoa(info.ControlPort))
 				}
 				g.say(i18n.CLIRestoreNextHub, at, at)
 			} else {
@@ -396,7 +397,7 @@ func (g *Globals) restoreSummary(info backupInfo, res *setup.RestoreResult) stri
 		}
 		addr := res.PublicIP
 		if info.ControlPort > 0 {
-			addr = res.PublicIP + ":" + strconv.Itoa(info.ControlPort)
+			addr = net.JoinHostPort(res.PublicIP, strconv.Itoa(info.ControlPort))
 		}
 		lines = append(lines, i18n.T(i18n.CLIRestoreNextMenu, addr, addr, addr))
 	}

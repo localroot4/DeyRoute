@@ -17,6 +17,7 @@ import (
 
 	"github.com/localroot4/deyroute/internal/config"
 	deyerr "github.com/localroot4/deyroute/internal/errors"
+	"github.com/localroot4/deyroute/internal/i18n"
 )
 
 // Protocols accepted in port specs.
@@ -147,7 +148,9 @@ var sepSpace = regexp.MustCompile(`\s*([/:\-])\s*`)
 // end, DEY-P021 when one listen port is given two different targets, and
 // DEY-P016 for more than 64 port maps.
 func ParseInput(s string) ([]Spec, error) {
-	norm := sepSpace.ReplaceAllString(strings.TrimSpace(s), "$1")
+	// Persian or Arabic-Indic digits and the Persian comma work too.
+	norm := strings.ReplaceAll(i18n.ASCIIDigits(strings.TrimSpace(s)), "،", ",")
+	norm = sepSpace.ReplaceAllString(norm, "$1")
 	items := strings.FieldsFunc(norm, func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 	if len(items) == 0 {
 		return nil, deyerr.New(deyerr.C020, deyerr.Params{"input": s})

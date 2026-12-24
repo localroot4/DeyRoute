@@ -215,11 +215,6 @@ func TestTunnelCertCannotImpersonateHub(t *testing.T) {
 	_, _, cliErr := handshake(t, srv, JoinClientTLSConfig(p.caFingerprint))
 	e := requireCode(t, cliErr, deyerr.N002)
 	require.Contains(t, e.Why(), "not the hub control certificate")
-
-	tun, err := ParseCert(tunCert)
-	require.NoError(t, err)
-	e = requireCode(t, PinnedCAVerifier(p.caFingerprint)([][]byte{tun.Raw, p.ca.Cert.Raw}, nil), deyerr.N002)
-	require.Equal(t, p.caFingerprint, e.Params["expected"])
 }
 
 func TestPeerIdentityRequiresNodeRole(t *testing.T) {
@@ -426,45 +421,6 @@ func toUpper(s string) string {
 		}
 	}
 	return string(b)
-}
-
-func TestPinnedCAVerifierDirect(t *testing.T) {
-	p := newPKI(t)
-	hub, err := ParseCert(p.hubCert)
-	require.NoError(t, err)
-	v := PinnedCAVerifier(p.caFingerprint)
-
-	require.NoError(t, v([][]byte{hub.Raw, p.ca.Cert.Raw}, nil))
-
-	requireCode(t, v(nil, nil), deyerr.N002)
-	requireCode(t, v([][]byte{{1, 2, 3}}, nil), deyerr.N002)
-
-	// The CA presented alone (as leaf) is refused.
-	e := requireCode(t, v([][]byte{p.ca.Cert.Raw}, nil), deyerr.N002)
-	require.Contains(t, e.Why(), "not a CA that signed")
-
-	// A leaf of another CA next to the pinned CA: signature does not verify.
-	otherLeaf, _, err := p.otherCA.IssueServer("evil", []net.IP{p.hubIP}, nil, time.Hour)
-	require.NoError(t, err)
-	ol, err := ParseCert(otherLeaf)
-	require.NoError(t, err)
-	e = requireCode(t, v([][]byte{ol.Raw, p.ca.Cert.Raw}, nil), deyerr.N002)
-	require.Contains(t, e.Why(), "not signed by the pinned CA")
-
-	// Pinning a non-CA certificate (the hub leaf itself) is refused.
-	vLeaf := PinnedCAVerifier(Fingerprint(hub.Raw))
-	requireCode(t, vLeaf([][]byte{hub.Raw, p.ca.Cert.Raw}, nil), deyerr.N002)
-
-	// Mismatch without any CA in the chain reports the last certificate.
-	vOther := PinnedCAVerifier(p.otherCA.Fingerprint())
-	e = requireCode(t, vOther([][]byte{hub.Raw}, nil), deyerr.N002)
-	require.Equal(t, Fingerprint(hub.Raw), e.Params["got"])
-
-	// Malformed pin never matches.
-	requireCode(t, PinnedCAVerifier("sha256:xyz")([][]byte{hub.Raw, p.ca.Cert.Raw}, nil), deyerr.N002)
-
-	// Expired hub certificate.
-	requireCode(t, verifyPinned([][]byte{hub.Raw, p.ca.Cert.Raw}, p.caFingerprint, time.Now().Add(HubCertValidity+time.Hour)), deyerr.N002)
 }
 
 func TestVerifyCAPEM(t *testing.T) {

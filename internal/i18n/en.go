@@ -5,30 +5,29 @@ package i18n
 
 // Banner and chrome.
 const (
-	BannerArt        Key = "banner.art"
-	BannerProduct    Key = "banner.product"
-	BannerHub        Key = "banner.hub"
-	BannerNode       Key = "banner.node"
-	BannerMode       Key = "banner.mode"
-	BannerNodes      Key = "banner.nodes"
-	BannerNode1      Key = "banner.node1"
-	BannerTunnelsUp  Key = "banner.tunnels_up"
-	BannerTunnel1Up  Key = "banner.tunnel1_up"
-	BannerShort      Key = "banner.short"
-	BannerNotSetUp   Key = "banner.not_set_up"
-	BannerSetup      Key = "banner.setup"
-	ModeSimple       Key = "mode.simple"
-	ModeAdvanced     Key = "mode.advanced"
-	FooterKeys       Key = "footer.keys"
-	FooterKeysASCII  Key = "footer.keys_ascii"
-	PromptChoice     Key = "prompt.choice"
-	NotImplemented   Key = "common.not_implemented"
-	PressBack        Key = "common.press_back"
-	InvalidChoice    Key = "common.invalid_choice"
-	HelpTitle        Key = "help.title"
-	HelpMainMenu     Key = "help.main_menu"
-	DaemonNotRunning Key = "common.daemon_not_running"
-	Loading          Key = "common.loading"
+	BannerArt       Key = "banner.art"
+	BannerProduct   Key = "banner.product"
+	BannerHub       Key = "banner.hub"
+	BannerNode      Key = "banner.node"
+	BannerMode      Key = "banner.mode"
+	BannerNodes     Key = "banner.nodes"
+	BannerNode1     Key = "banner.node1"
+	BannerTunnelsUp Key = "banner.tunnels_up"
+	BannerTunnel1Up Key = "banner.tunnel1_up"
+	BannerShort     Key = "banner.short"
+	BannerNotSetUp  Key = "banner.not_set_up"
+	BannerSetup     Key = "banner.setup"
+	ModeSimple      Key = "mode.simple"
+	ModeAdvanced    Key = "mode.advanced"
+	FooterKeys      Key = "footer.keys"
+	FooterKeysASCII Key = "footer.keys_ascii"
+	PromptChoice    Key = "prompt.choice"
+	NotImplemented  Key = "common.not_implemented"
+	PressBack       Key = "common.press_back"
+	InvalidChoice   Key = "common.invalid_choice"
+	HelpTitle       Key = "help.title"
+	HelpMainMenu    Key = "help.main_menu"
+	Loading         Key = "common.loading"
 )
 
 // Main menu (section 6). Numbers are fixed; "*" marks Advanced-only sub-items.
@@ -80,7 +79,6 @@ const (
 	CLIAborted      Key = "cli.aborted"
 	CLISetupShort   Key = "cli.setup.short"
 	CLIJoinShort    Key = "cli.join.short"
-	CLINotYetFix    Key = "cli.not_yet_fix"
 )
 
 var en = map[Key]string{
@@ -116,8 +114,7 @@ var en = map[Key]string{
 		"q or Esc goes back, r refreshes, ? shows this help.\n" +
 		"Items marked * are visible in Advanced mode only: 12) Settings → 1) UI mode.\n" +
 		"On a node, items marked (hub only) are managed in the hub's menu.",
-	DaemonNotRunning: "The deyroute daemon is not running. Start it with: systemctl start %s",
-	Loading:          "Loading…",
+	Loading: "Loading…",
 
 	MenuDashboard:        "Dashboard (live)",
 	MenuTunnels:          "Tunnels",
@@ -164,7 +161,6 @@ var en = map[Key]string{
 	CLIAborted:      "Aborted.",
 	CLISetupShort:   "Set up this server as a hub or node (wizard)",
 	CLIJoinShort:    "Join this server to a hub as a node",
-	CLINotYetFix:    "this development build installs the binary only; re-run the install command after the next build to upgrade (config is never touched)",
 }
 
 // doctor — strings of `deyroute doctor` (internal/doctor): the 20-line
@@ -315,7 +311,6 @@ const (
 	TUIWorking        Key = "tui.common.working"
 	TUIPressEnterBack Key = "tui.common.press_enter_back"
 	TUIRetryHint      Key = "tui.common.retry_hint"
-	TUIEnterContinue  Key = "tui.common.enter_continue"
 	TUIConfirmChoice  Key = "tui.common.confirm_choice"
 	TUIMinute1        Key = "tui.common.minute1"
 	TUIMinutes        Key = "tui.common.minutes"
@@ -335,7 +330,6 @@ const (
 	TUIWantOneOf      Key = "tui.common.want_one_of"
 	TUIWantDomain     Key = "tui.common.want_domain"
 	TUIWantAbsPath    Key = "tui.common.want_abs_path"
-	TUIDone           Key = "tui.common.done"
 	TUIKeepHint       Key = "tui.common.keep_hint"
 	TUIPickTunnel     Key = "tui.common.pick_tunnel"
 	TUIPickNode       Key = "tui.common.pick_node"
@@ -661,7 +655,6 @@ const (
 	TUIOpApply         Key = "tui.op.apply"
 	TUIOpRevert        Key = "tui.op.revert"
 	TUIOpBBR           Key = "tui.op.bbr"
-	TUIOpLimits        Key = "tui.op.limits"
 	TUIOpHeader        Key = "tui.op.header"
 	TUIOpBBRActive     Key = "tui.op.bbr_active"
 	TUIOpBBRAvail      Key = "tui.op.bbr_avail"
@@ -850,7 +843,6 @@ var tuiEN = map[Key]string{
 	TUIWorking:        "Working…",
 	TUIPressEnterBack: "Press Enter or q to go back.",
 	TUIRetryHint:      " 1) Retry   0) Back   (r retries)",
-	TUIEnterContinue:  "Press Enter to continue, or q / Esc to cancel.",
 	TUIConfirmChoice:  " 1) Continue\n 0) Cancel\n\nChoice [1]: ",
 	TUIMinute1:        "1 minute",
 	TUIMinutes:        "%d minutes",
@@ -870,7 +862,6 @@ var tuiEN = map[Key]string{
 	TUIWantDomain:     "Enter a domain name such as vpn.example.com (no IP address), or - to remove it.",
 	TUIWantAbsPath:    "Enter an absolute path such as /root/cloudflare.token, or - to remove it.",
 	TUIWantOneOf:      "Enter one of: %s",
-	TUIDone:           "Done.",
 	TUIKeepHint:       "Press Enter to keep the value in brackets; Esc cancels.",
 	TUIPickTunnel:     "Choose a tunnel:",
 	TUIPickNode:       "Choose a node:",
@@ -1191,7 +1182,6 @@ var tuiEN = map[Key]string{
 	TUIOpApply:         "Apply profile",
 	TUIOpRevert:        "Revert",
 	TUIOpBBR:           "BBR",
-	TUIOpLimits:        "Limits *",
 	TUIOpHeader:        "Profile: %s   BBR: %s",
 	TUIOpBBRActive:     "active",
 	TUIOpBBRAvail:      "available, not active",
@@ -1775,9 +1765,6 @@ const (
 	CLIOptimizeRevertShort       Key = "cli.optimize_revert_short"
 	CLIOptimizeRevertExample     Key = "cli.optimize_revert_example"
 	CLIOptimizeReverted          Key = "cli.optimize_reverted"
-	CLIBBRActive                 Key = "cli.bbr_active"
-	CLIBBRInactive               Key = "cli.bbr_inactive"
-	CLIBBRMissing                Key = "cli.bbr_missing"
 	CLISecurityShort             Key = "cli.security_short"
 	CLIRotateTokensShort         Key = "cli.rotate_tokens_short"   // #nosec G101 -- i18n key, not a credential
 	CLIRotateTokensExample       Key = "cli.rotate_tokens_example" // #nosec G101 -- i18n key, not a credential
@@ -1925,13 +1912,14 @@ const (
 	CLICompletionLong            Key = "cli.completion_long"
 	CLICompletionExample         Key = "cli.completion_example"
 	CLIMenuShort                 Key = "cli.menu_short"
+	CLIMenuNeedsTerminal         Key = "cli.menu_needs_terminal"
+	CLIMenuNoJSON                Key = "cli.menu_no_json"
+	CLIGroupNoJSON               Key = "cli.group_no_json"
 	CLIDaemonShort               Key = "cli.daemon_short"
 	CLIDaemonHubShort            Key = "cli.daemon_hub_short"
 	CLIDaemonNodeShort           Key = "cli.daemon_node_short"
 	CLIRelayShort                Key = "cli.relay_short"
 	CLIFrontShimShort            Key = "cli.front_shim_short"
-	CLIStatusNodesOnline         Key = "cli.status.nodes_online"
-	CLIStatusTunnelsUp           Key = "cli.status.tunnels_up"
 	CLIStatusWarnings            Key = "cli.status.warnings"
 	CLIAttnTitle                 Key = "cli.attn.title"
 	CLIAttnTunnel                Key = "cli.attn.tunnel"
@@ -2372,9 +2360,6 @@ var cliEN = map[Key]string{
 	CLIOptimizeRevertShort:       "Restore the kernel settings from before deyroute",
 	CLIOptimizeRevertExample:     "  deyroute optimize revert",
 	CLIOptimizeReverted:          "Kernel settings restored (profile now: %s).",
-	CLIBBRActive:                 "BBR: active",
-	CLIBBRInactive:               "BBR: available, not active",
-	CLIBBRMissing:                "BBR: not available in this kernel (skipped)",
 	CLISecurityShort:             "Security: tokens, CA, TLS certificates, firewall, audit",
 	CLIRotateTokensShort:         "Replace the secret token of one tunnel or of every tunnel",
 	CLIRotateTokensExample:       "  deyroute security rotate-tokens\n  deyroute security rotate-tokens --tunnel main --yes",
@@ -2522,13 +2507,14 @@ var cliEN = map[Key]string{
 	CLICompletionLong:            "Print the completion script for your shell; it also completes the short name dey.",
 	CLICompletionExample:         "  deyroute completion bash > /etc/bash_completion.d/deyroute\n  deyroute completion zsh > \"${fpath[1]}/_deyroute\"\n  deyroute completion fish > ~/.config/fish/completions/deyroute.fish",
 	CLIMenuShort:                 "Open the menu (--once prints the first screen and exits)",
+	CLIMenuNeedsTerminal:         "the menu needs a terminal: connect with ssh -t, use TERM=dumb for the line menu, or run a command such as deyroute status",
+	CLIMenuNoJSON:                "the menu has no JSON output: run a command with --json, such as deyroute status --json",
+	CLIGroupNoJSON:               "%s is a group of commands and has no JSON output: name one of its commands",
 	CLIDaemonShort:               "Run a deyroute service (used by systemd)",
 	CLIDaemonHubShort:            "Run the hub daemon (deyroute-hub.service)",
 	CLIDaemonNodeShort:           "Run the node agent (deyroute-node.service)",
 	CLIRelayShort:                "Run one half of a direct/native relay (deyroute-tun@ unit)",
 	CLIFrontShimShort:            "Carry a node's tunnel connections through the hub's front (deyroute-tun@ unit)",
-	CLIStatusNodesOnline:         "nodes %d/%d online",
-	CLIStatusTunnelsUp:           "tunnels %d/%d UP",
 	CLIStatusWarnings:            "WARNINGS",
 	CLIAttnTitle:                 "NEEDS ATTENTION (%d)",
 	CLIAttnTunnel:                "tunnel %s is %s",

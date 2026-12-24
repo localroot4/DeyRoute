@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/localroot4/deyroute/internal/config"
 	deyerr "github.com/localroot4/deyroute/internal/errors"
 )
 
@@ -82,7 +83,6 @@ func (i Instance) String() string {
 }
 
 var (
-	idRe       = regexp.MustCompile(`^[a-z0-9-]{2,32}$`)
 	backendRe  = regexp.MustCompile(`^[a-z0-9]+$`)
 	trNameRe   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	instanceRe = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
@@ -97,13 +97,13 @@ func ParseInstance(instance string) (Instance, error) {
 	parts := strings.Split(instance, ".")
 	switch len(parts) {
 	case 2:
-		if parts[1] != CanaryName || !idRe.MatchString(parts[0]) {
+		if parts[1] != CanaryName || !config.ValidID(parts[0]) {
 			return Instance{}, bad
 		}
 		return Instance{Tunnel: parts[0], Canary: true}, nil
 	case 3:
 		b, tr, ok := strings.Cut(parts[2], "-")
-		if !ok || !idRe.MatchString(parts[0]) || !idRe.MatchString(parts[1]) ||
+		if !ok || !config.ValidID(parts[0]) || !config.ValidID(parts[1]) ||
 			!backendRe.MatchString(b) || !trNameRe.MatchString(tr) {
 			return Instance{}, bad
 		}

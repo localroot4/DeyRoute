@@ -15,6 +15,9 @@ import (
 	deyerr "github.com/localroot4/deyroute/internal/errors"
 )
 
+// stagePrefix starts the temporary directory of a backend install.
+const stagePrefix = ".stage-"
+
 // ArchiveMarker is the file in a backend version directory holding the
 // manifest sha256 of the archive the binaries were extracted from.
 const ArchiveMarker = ".archive.sha256"
@@ -140,7 +143,7 @@ func (l Layout) installBackend(ctx context.Context, e backend.ManifestEntry, arc
 	if err := mkdirPublic(parent); err != nil {
 		return "", deyerr.Wrap(deyerr.X032, err, deyerr.Params{"path": parent})
 	}
-	stage, err := os.MkdirTemp(parent, ".stage-")
+	stage, err := os.MkdirTemp(parent, stagePrefix)
 	if err != nil {
 		return "", deyerr.Wrap(deyerr.X032, err, deyerr.Params{"path": parent})
 	}
@@ -335,6 +338,40 @@ func (l Layout) InstalledVersions(name string) ([]string, error) {
 		return out[i] < out[j]
 	})
 	return out, nil
+}
+
+// RemoveStaleStages deletes the staging directories (.stage-*) an install
+// left under each backend directory when the process died mid-download;
+// each can hold a whole archive. It runs before any install starts.
+func (l Layout) RemoveStaleStages() error {
+	root := l.Path(config.BinDir)
+	backends, err := os.ReadDir(root)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return deyerr.Wrap(deyerr.X032, err, deyerr.Params{"path": root})
+	}
+	var errs []error
+	for _, b := range backends {
+		if !b.IsDir() {
+			continue
+		}
+		ents, err := os.ReadDir(filepath.Join(root, b.Name()))
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if !strings.HasPrefix(e.Name(), stagePrefix) {
+				continue
+			}
+			p := filepath.Join(root, b.Name(), e.Name())
+			if err := os.RemoveAll(p); err != nil {
+				errs = append(errs, deyerr.Wrap(deyerr.X032, err, deyerr.Params{"path": p}))
+			}
+		}
+	}
+	return stderrors.Join(errs...)
 }
 
 // RemoveBackendVersions deletes every installed version of backend name that

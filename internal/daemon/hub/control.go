@@ -149,6 +149,11 @@ func (h *Hub) join(ctx context.Context, req api.JoinRequest, remoteIP string) (a
 		return api.JoinResponse{}, err
 	}
 	h.recordNodeCert(nodeID, certPEM)
+	// A rotate-ca certificate pending for an earlier node of this id must
+	// never replace the new node's certificate.
+	if err := h.st.DeleteMeta(metaPendingCert + nodeID); err != nil {
+		h.log.Warn("cannot delete a pending certificate record", dlog.Node(nodeID), dlog.Err(err))
+	}
 	h.nodesMu.Lock()
 	nr := h.runtimeLocked(nodeID)
 	nr.st.RemoteIP = nodeIP

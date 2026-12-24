@@ -6,6 +6,7 @@ package i18n
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -66,3 +67,19 @@ func Languages() []string {
 	sort.Strings(out)
 	return out
 }
+
+// ASCIIDigit maps a Persian (U+06F0-U+06F9) or Arabic-Indic (U+0660-U+0669)
+// digit to its ASCII digit and returns any other rune unchanged, so a
+// number typed on a Persian keyboard parses.
+func ASCIIDigit(r rune) rune {
+	switch {
+	case r >= '۰' && r <= '۹':
+		return '0' + (r - '۰')
+	case r >= '٠' && r <= '٩':
+		return '0' + (r - '٠')
+	}
+	return r
+}
+
+// ASCIIDigits applies ASCIIDigit to every rune of s.
+func ASCIIDigits(s string) string { return strings.Map(ASCIIDigit, s) }

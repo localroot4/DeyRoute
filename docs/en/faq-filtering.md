@@ -128,8 +128,11 @@ datagrams of `hysteria2/udp` to changing ports in 20000–20999 of the node,
 and the node redirects that range to the rung's own port. The redirect
 matches only datagrams from the hub's public addresses (`hub.public_ip` and
 `hub.public_ip6`) to the node's public address. A UDP service of your own
-on the node in 20000–20999 keeps the traffic of every other source. Check
-the rule on the node:
+on the node in 20000–20999 keeps the traffic of every other source. A node
+redirects the range to one server only: when several tunnels with the
+setting share a node, the first one in `config.yaml` hops there and the
+others use their own port. The canary never hops. Check the rule on the
+node:
 
 ```bash
 nft list chain inet deyroute prerouting

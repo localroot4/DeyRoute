@@ -179,6 +179,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.height, a.sized = msg.Height, true
 		return m, nil
 	case tea.KeyMsg:
+		if msg.Type == tea.KeyRunes {
+			// Persian and Arabic-Indic digits work like ASCII ones in
+			// every chooser and field.
+			runes := make([]rune, len(msg.Runes))
+			for i, r := range msg.Runes {
+				runes[i] = i18n.ASCIIDigit(r)
+			}
+			msg.Runes = runes
+		}
 		return m, a.key(msg)
 	case asyncMsg:
 		s := a.find(msg.sid)

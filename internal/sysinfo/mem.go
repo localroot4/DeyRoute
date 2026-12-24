@@ -103,7 +103,7 @@ func OSPrettyName(root string) string {
 
 // readTrim returns the trimmed content of a small file ("" on error).
 func readTrim(path string) string {
-	data, err := os.ReadFile(path) // #nosec G304 -- system information files below root
+	data, err := os.ReadFile(path) // #nosec G304 G703 -- system information files below root
 	if err != nil {
 		return ""
 	}

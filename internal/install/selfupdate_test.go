@@ -46,6 +46,11 @@ func TestSelfUpdateAndRollback(t *testing.T) {
 	require.Equal(t, "binary v1", readString(t, s.PrevPath()))
 	require.True(t, s.HasPrevious())
 
+	// The same binary again (a retried update) keeps v1 as deyroute.prev.
+	require.NoError(t, s.Install(v2))
+	require.Equal(t, "binary v2", readString(t, s.BinaryPath()))
+	require.Equal(t, "binary v1", readString(t, s.PrevPath()))
+
 	// Rollback swaps; a second rollback goes forward again.
 	require.NoError(t, Layout{Root: root}.Rollback())
 	require.Equal(t, "binary v1", readString(t, s.BinaryPath()))

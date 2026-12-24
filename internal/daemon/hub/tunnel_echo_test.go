@@ -358,3 +358,22 @@ func TestEchoProbeStopsWhenNodeLeaves(t *testing.T) {
 	_, ok = te.h.tun.lookup("main").records()["de-1"]
 	require.True(t, ok)
 }
+
+// A reconcile drops the probe histories of rungs, nodes and ports the
+// tunnel no longer has, and keeps the current ones.
+func TestPruneProbeHistory(t *testing.T) {
+	te := startTunnelHub(t)
+	te.tunnelNode("de-1")
+	port := freePort(t)
+	te.addTunnelUp(api.TunnelAddRequest{ID: "main", Node: "de-1", Ports: []api.PortSpec{{Listen: port}},
+		FixedTransport: trAlpha, Failover: fastFailover(false)})
+	live := strconv.Itoa(port) + "/tcp"
+	for _, k := range [][2]string{{"de-1", trAlpha}, {"de-1", "gone/rung"}, {"nl-9", trAlpha}, {portsProbeNode, live}, {portsProbeNode, "9/tcp"}} {
+		require.NoError(t, te.h.st.AppendProbe("main", k[0], k[1], state.ProbeSample{OK: true}))
+	}
+	require.NoError(t, te.h.st.AppendProbe("other", "de-1", trAlpha, state.ProbeSample{OK: true}))
+	te.h.pruneProbeHistory(te.h.Config())
+	keys, err := te.h.st.ProbeKeys()
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{state.Key("main", "de-1", trAlpha), state.Key("main", portsProbeNode, live), state.Key("other", "de-1", trAlpha)}, keys)
+}

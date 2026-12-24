@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -249,6 +250,7 @@ func (h *Hub) reconcileLocked(ctx context.Context, startup bool) error {
 		}
 	}
 	h.forgetRemovedTunnels(cfg)
+	h.pruneProbeHistory(cfg)
 	h.removeStale(ctx, cfg, units)
 	h.requestFirewall()
 	return stderrors.Join(errs...)
@@ -335,6 +337,45 @@ func (h *Hub) ensureTunnelStopped(ctx context.Context, tunnel string, nodes []st
 			}
 		}
 	}
+}
+
+// pruneProbeHistory drops the probe histories of rungs, nodes and ports
+// that left their tunnel; a tunnel whose ladder cannot be resolved keeps
+// all of its histories. Deleted tunnels are forgotten as a whole by
+// forgetRemovedTunnels.
+func (h *Hub) pruneProbeHistory(cfg *config.Config) {
+	keep := map[string]bool{}
+	keepAll := map[string]bool{}
+	for i := range cfg.Tunnels {
+		t := &cfg.Tunnels[i]
+		rungs, err := cfg.ResolveLadder(t, nil)
+		if err != nil {
+			keepAll[t.ID] = true
+			continue
+		}
+		for _, n := range t.Nodes {
+			for _, r := range rungs {
+				keep[state.Key(t.ID, n, r)] = true
+			}
+		}
+		for _, pm := range t.Ports {
+			keep[state.Key(t.ID, portsProbeNode, strconv.Itoa(pm.Listen)+"/"+pm.Proto)] = true
+		}
+	}
+	n, err := h.st.PruneProbes(func(key string) bool {
+		tunnel, _, _ := strings.Cut(key, "/")
+		return keep[key] || keepAll[tunnel] || !cfgHasTunnel(cfg, tunnel)
+	})
+	if err != nil {
+		h.log.Warn("cannot prune the probe history", dlog.Err(err))
+	} else if n > 0 {
+		h.log.Info("probe history of removed rungs, nodes and ports deleted", slog.Int("histories", n))
+	}
+}
+
+func cfgHasTunnel(cfg *config.Config, id string) bool {
+	_, ok := cfg.Tunnel(id)
+	return ok
 }
 
 // forgetRemovedTunnels deletes the state records, secrets and meta data of

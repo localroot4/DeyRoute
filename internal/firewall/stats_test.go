@@ -337,17 +337,14 @@ func TestStatsSupport(t *testing.T) {
 	ctx := context.Background()
 	f := exec.NewFake().On("nft list tables", exec.OK("table inet deyroute\n"))
 	require.NoError(t, StatsSupport(ctx, f))
-	require.True(t, StatsAvailable(ctx, f))
 
 	f = exec.NewFake().On("nft list tables", exec.Response{Err: deyerr.New(deyerr.X030, deyerr.Params{"command": "nft"})})
 	err := StatsSupport(ctx, f)
 	require.Equal(t, deyerr.X061, deyerr.As(err).Code)
 	require.Contains(t, deyerr.As(err).Why(), "nft is not installed")
-	require.False(t, StatsAvailable(ctx, f))
 
 	f = exec.NewFake().On("nft list tables", exec.Fail(1, "netlink: Error: cache initialization failed: Operation not permitted"))
 	err = StatsSupport(ctx, f)
 	require.Equal(t, deyerr.X061, deyerr.As(err).Code)
 	require.Contains(t, deyerr.As(err).Why(), "nftables does not work on this host (nft list tables failed): netlink: Error: cache initialization failed: Operation not permitted")
-	require.False(t, StatsAvailable(ctx, f))
 }

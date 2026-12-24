@@ -519,6 +519,15 @@ func TestRelayListenConflict(t *testing.T) {
 	require.True(t, deyerr.HasCode(err, deyerr.B061), "%v", err)
 }
 
+// runRelayFile runs the relay of a relay.json, as `deyroute relay` does.
+func runRelayFile(ctx context.Context, path string, logger *slog.Logger) error {
+	cfg, err := LoadRelayConfig(path)
+	if err != nil {
+		return err
+	}
+	return Run(ctx, cfg, logger)
+}
+
 func TestRunRelayFromFile(t *testing.T) {
 	e := startEcho(t)
 	dir := t.TempDir()
@@ -535,7 +544,7 @@ func TestRunRelayFromFile(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- RunRelay(ctx, path, nil) }()
+	go func() { done <- runRelayFile(ctx, path, nil) }()
 	require.Eventually(t, func() bool {
 		c, err := net.DialTimeout("tcp", bind, 200*time.Millisecond)
 		if err != nil {
@@ -543,16 +552,16 @@ func TestRunRelayFromFile(t *testing.T) {
 		}
 		_ = c.Close()
 		return true
-	}, 5*time.Second, 20*time.Millisecond, "RunRelay listens on the configured bind")
+	}, 5*time.Second, 20*time.Millisecond, "the relay listens on the configured bind")
 	cancel()
 	select {
 	case err := <-done:
 		require.NoError(t, err)
 	case <-time.After(5 * time.Second):
-		t.Fatal("RunRelay did not stop")
+		t.Fatal("the relay did not stop")
 	}
 
-	err = RunRelay(context.Background(), filepath.Join(dir, "missing.json"), nil)
+	err = runRelayFile(context.Background(), filepath.Join(dir, "missing.json"), nil)
 	require.True(t, deyerr.HasCode(err, deyerr.B060))
 	err = Run(context.Background(), nil, nil)
 	require.True(t, deyerr.HasCode(err, deyerr.B060))
